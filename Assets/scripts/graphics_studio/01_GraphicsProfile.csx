@@ -191,6 +191,10 @@ public sealed class BgsGraphicsProfile
 	public float SunYaw { get; set; } = 135.0f;
 	public bool SunCycleEnabled { get; set; } = false;
 	public float SunCycleSpeed { get; set; } = 4.0f;
+	public bool DayNightMode { get; set; } = false;
+	public float TimeOfDayHours { get; set; } = 12.0f;
+	public bool DayNightMoonlight { get; set; } = true;
+	public bool DayNightAffectSky { get; set; } = true;
 	public float SunIntensity { get; set; } = 2.0f;
 	public float SunTemperatureK { get; set; } = 6500.0f;
 	public BgsColorData SunColor { get; set; } = new BgsColorData( 1f, 0.98f, 0.94f, 1f );
@@ -411,6 +415,10 @@ public sealed class BgsGraphicsProfile
 		copy.SunYaw = SunYaw;
 		copy.SunCycleEnabled = SunCycleEnabled;
 		copy.SunCycleSpeed = SunCycleSpeed;
+		copy.DayNightMode = DayNightMode;
+		copy.TimeOfDayHours = TimeOfDayHours;
+		copy.DayNightMoonlight = DayNightMoonlight;
+		copy.DayNightAffectSky = DayNightAffectSky;
 		copy.SunIntensity = SunIntensity;
 		copy.SunTemperatureK = SunTemperatureK;
 		copy.SunColor = (SunColor != null ? SunColor.Clone() : new BgsColorData());
@@ -636,6 +644,9 @@ public sealed class BgsGraphicsProfile
 		r.AoRadius = LerpI( from.AoRadius, to.AoRadius, s );
 		r.AoFalloffRange = LerpF( from.AoFalloffRange, to.AoFalloffRange, s );
 		r.AoThinCompensation = LerpF( from.AoThinCompensation, to.AoThinCompensation, s );
+
+		if ( from.DayNightMode && to.DayNightMode )
+			r.TimeOfDayHours = LerpF( from.TimeOfDayHours, to.TimeOfDayHours, s );
 
 		if ( from.OverrideLighting && to.OverrideLighting )
 		{

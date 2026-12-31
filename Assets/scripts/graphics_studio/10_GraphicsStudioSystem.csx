@@ -76,6 +76,8 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 	public float CurrentFrameMs { get; set; }
 	public float AvgFps { get; set; }
 	public int ActivePassCount { get; set; }
+	public float CurrentTimeOfDayHours { get; set; } = 12.0f;
+	public bool IsDayNightActive { get; set; }
 
 	private readonly float[] _frameHistory = new float[60];
 	private int _frameHistoryIdx;
@@ -314,6 +316,26 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		d["bgs.preset.thermal_recon.desc"] = "Calibrated FLIR thermal heat-signature imaging combining luminance and depth.";
 		d["bgs.preset.arch_viz_daylight.name"] = "Architectural Daylight";
 		d["bgs.preset.arch_viz_daylight.desc"] = "Neutral 6500K AgX clarity, clean AO, soft daylight shadows, and zero artificial grain.";
+		d["bgs.preset.live_day_night.name"] = "Live 24h Day/Night";
+		d["bgs.preset.live_day_night.desc"] = "Full dynamic 24-hour sun, moon, sky, ambient, and DDGI cycle starting at sunrise.";
+		d["bgs.preset.true_realism_hdr.name"] = "True-to-Life Realism";
+		d["bgs.preset.true_realism_hdr.desc"] = "Neutral AgX color science, subtle vibrance, physical bloom, and clean AO for any map.";
+		d["bgs.preset.natural_eye.name"] = "Natural Human Eye";
+		d["bgs.preset.natural_eye.desc"] = "Unfiltered real-world balance with gentle eye adaptation and zero artificial effects.";
+		d["bgs.preset.dslr_sony_raw.name"] = "DSLR Natural RAW";
+		d["bgs.preset.dslr_sony_raw.desc"] = "Full-frame camera clarity, realistic tonal punch, subtle auto-focus bokeh, and crisp detail.";
+		d["bgs.preset.bodycam_realism.name"] = "Bodycam Realism";
+		d["bgs.preset.bodycam_realism.desc"] = "Raw high-contrast action camera with fast auto-exposure, subtle chromatic fringe, and grain.";
+		d["bgs.preset.vivid_nature.name"] = "Vivid Natural Colors";
+		d["bgs.preset.vivid_nature.desc"] = "Polarized clear-day vibrancy that enriches foliage and skies without clipping highlights.";
+		d["bgs.preset.coastal_morning.name"] = "Coastal Morning";
+		d["bgs.preset.coastal_morning.desc"] = "Fresh 08:30 morning sunlight, crisp dynamic sky, and light distant horizon air.";
+		d["bgs.preset.twilight_blue_hour.name"] = "Blue Hour Twilight";
+		d["bgs.preset.twilight_blue_hour.desc"] = "Authentic 19:00 post-sunset indigo dusk with deep sky fill and glowing lights.";
+		d["bgs.preset.matte_editorial.name"] = "Matte Editorial Film";
+		d["bgs.preset.matte_editorial.desc"] = "Restrained A24-style matte shadows, warm highlights, subtle halation, and clean framing.";
+		d["bgs.preset.warm_mediterranean.name"] = "Warm Mediterranean";
+		d["bgs.preset.warm_mediterranean.desc"] = "Sun-drenched 15:30 afternoon warmth with rich golden tones and crisp blue shadows.";
 		return d;
 	}
 
@@ -423,6 +445,26 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		d["bgs.preset.thermal_recon.desc"] = "تصوير حراري FLIR مضبوط يجمع سطوع المشهد وعمق الأجسام.";
 		d["bgs.preset.arch_viz_daylight.name"] = "إضاءة معمارية واقعية";
 		d["bgs.preset.arch_viz_daylight.desc"] = "نقاء 6500K محايد مع AgX وAO نظيف وظلال نهارية ناعمة لعرض المباني والنماذج.";
+		d["bgs.preset.live_day_night.name"] = "دورة نهار وليل 24 ساعة";
+		d["bgs.preset.live_day_night.desc"] = "دورة 24 ساعة حية كاملة للشمس والقمر والسماء والإضاءة المحيطة تبدأ من الفجر.";
+		d["bgs.preset.true_realism_hdr.name"] = "ألوان واقعية حقيقية HDR";
+		d["bgs.preset.true_realism_hdr.desc"] = "ألوان AgX محايدة وواقعية مع إشراق متوازن وتوهج فيزيائي وAO نظيف لأي خريطة.";
+		d["bgs.preset.natural_eye.name"] = "رؤية العين البشرية";
+		d["bgs.preset.natural_eye.desc"] = "توازن بصري طبيعي نقي بتكيّف تعريض هادئ وبدون أي تأثيرات مصطنعة.";
+		d["bgs.preset.dslr_sony_raw.name"] = "كاميرا DSLR احترافية";
+		d["bgs.preset.dslr_sony_raw.desc"] = "وضوح عدسة Full-Frame وتباين واقعي مع عزل تلقائي لطيف وتفاصيل حادة.";
+		d["bgs.preset.bodycam_realism.name"] = "واقعية Bodycam";
+		d["bgs.preset.bodycam_realism.desc"] = "طابع كاميرا حركة واقعية بتعريض سريع وتباين خام وحبيبات مستشعر خفيفة.";
+		d["bgs.preset.vivid_nature.name"] = "ألوان طبيعية نابضة";
+		d["bgs.preset.vivid_nature.desc"] = "ألوان نهارية نابضة تحسّن الطبيعة والسماء بـ Vibrance ذكي دون حرق السطوع.";
+		d["bgs.preset.coastal_morning.name"] = "صباح ساحلي مشرق";
+		d["bgs.preset.coastal_morning.desc"] = "شمس صباحية صافية (08:30) مع سماء مشرقة وهواء أفق خفيف بعيد المدى.";
+		d["bgs.preset.twilight_blue_hour.name"] = "الساعة الزرقاء";
+		d["bgs.preset.twilight_blue_hour.desc"] = "غسق الساعة الزرقاء (19:00) بإضاءة نيلية عميقة وتوهج جميل للمصابيح.";
+		d["bgs.preset.matte_editorial.name"] = "سينمائي مطفي حديث";
+		d["bgs.preset.matte_editorial.desc"] = "ظلال مطفية ناعمة بطابع سينمائي حديث وإضاءات دافئة مع هالة ضوئية خفيفة.";
+		d["bgs.preset.warm_mediterranean.name"] = "شمس متوسطية دافئة";
+		d["bgs.preset.warm_mediterranean.desc"] = "أجواء ظهيرة دافئة (15:30) بلمسة ذهبية طبيعية وظلال زرقاء واضحة.";
 		return d;
 	}
 
@@ -538,6 +580,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			_isBlending = false;
 		}
 
+		_atmosphere.ResetCycleTime();
 		ActiveProfile = target;
 		EffectiveProfile = _isBlending ? _blendFrom.Clone() : ActiveProfile.Clone();
 
@@ -822,6 +865,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			_atmosphere.ResetTracking();
 			_lastAppliedConVarHash = 0;
 			ActivePassCount = 0;
+			IsDayNightActive = false;
 		}
 		else
 		{
@@ -829,6 +873,8 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			ApplyPostProcessComponents( p );
 			if ( Time.Now >= _nextLightSyncTime ) { _nextLightSyncTime = Time.Now + 0.5f; Snapshot.SyncSceneLights( Scene, _root ); }
 			_atmosphere.Apply( p, Snapshot, Config.LockMapLighting, Time.Delta, Scene );
+			CurrentTimeOfDayHours = _atmosphere.CurrentTimeOfDayHours;
+			IsDayNightActive = _atmosphere.IsDayNightActive;
 
 			int cvHash = ComputeConVarHash( p );
 			if ( _dirty || cvHash != _lastAppliedConVarHash )

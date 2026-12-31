@@ -354,7 +354,18 @@ public sealed class BgsGraphicsStudioPanel : Panel
 			activeName = T( "Previewing Map Original", "معاينة أصل الخريطة" );
 
 		if ( _activeBadge.IsValid() )
-			_activeBadge.Text = $"{activeName}  •  {s.AvgFps:0} FPS ({s.CurrentFrameMs:0.0} ms)";
+		{
+			string clockPart = "";
+			if ( s.IsDayNightActive && !s.PreviewOriginalMap )
+			{
+				int totalMin = ((int)MathF.Floor( s.CurrentTimeOfDayHours * 60f )) % 1440;
+				if ( totalMin < 0 ) totalMin += 1440;
+				int hh = totalMin / 60;
+				int mm = totalMin % 60;
+				clockPart = $"  •  {hh:00}:{mm:00}";
+			}
+			_activeBadge.Text = $"{activeName}{clockPart}  •  {s.AvgFps:0} FPS ({s.CurrentFrameMs:0.0} ms)";
+		}
 
 		if ( _lockLightBtn != null ) _lockLightBtn.SetClass( "active", s.Config.LockMapLighting );
 		if ( _abBtn != null ) _abBtn.SetClass( "active", s.PreviewOriginalMap );
@@ -1113,20 +1124,32 @@ public sealed class BgsBloomLensSheet
 
 public sealed class BgsLightingSkySheet
 {
-	[Property, ToggleGroup( nameof( OverrideLighting ), Label = "Sun / Directional Light (Local)" )]
+	[Property, ToggleGroup( nameof( DayNightMode ), Label = "24-Hour Dynamic Day/Night Cycle" )]
+	public bool DayNightMode { get; set; }
+
+	[Property, Group( nameof( DayNightMode ) ), Title( "Time of Day (0 = Midnight, 12 = Noon)" ), Range( 0f, 24f ), Step( 0.1f )]
+	public float TimeOfDayHours { get; set; }
+
+	[Property, Group( nameof( DayNightMode ) ), Title( "Auto-Advance Time" )]
+	public bool SunCycleEnabled { get; set; }
+
+	[Property, Group( nameof( DayNightMode ) ), Title( "Cycle Speed (deg/s)" ), Range( 0.2f, 30f ), Step( 0.2f )]
+	public float SunCycleSpeed { get; set; }
+
+	[Property, Group( nameof( DayNightMode ) ), Title( "Moonlight Shadows at Night" )]
+	public bool DayNightMoonlight { get; set; }
+
+	[Property, Group( nameof( DayNightMode ) ), Title( "Dynamic Sky, Ambient & DDGI" )]
+	public bool DayNightAffectSky { get; set; }
+
+	[Property, ToggleGroup( nameof( OverrideLighting ), Label = "Manual Sun / Directional Light" )]
 	public bool OverrideLighting { get; set; }
 
 	[Property, Group( nameof( OverrideLighting ) ), Title( "Sun Elevation (Pitch)" ), Range( 2f, 89f ), Step( 0.5f )]
 	public float SunPitch { get; set; }
 
-	[Property, Group( nameof( OverrideLighting ) ), Title( "Sun Direction (Yaw)" ), Range( 0f, 360f ), Step( 1f )]
+	[Property, Group( nameof( OverrideLighting ) ), Title( "Sun Direction / Orbit Yaw" ), Range( 0f, 360f ), Step( 1f )]
 	public float SunYaw { get; set; }
-
-	[Property, Group( nameof( OverrideLighting ) ), Title( "Animated Time-of-Day Cycle" )]
-	public bool SunCycleEnabled { get; set; }
-
-	[Property, Group( nameof( OverrideLighting ) ), Title( "Cycle Speed (deg/s)" ), Range( 0.5f, 30f ), Step( 0.5f ) ]
-	public float SunCycleSpeed { get; set; }
 
 	[Property, Group( nameof( OverrideLighting ) ), Title( "Sun Intensity" ), Range( 0f, 10f ), Step( 0.05f )]
 	public float SunIntensity { get; set; }
@@ -1152,7 +1175,7 @@ public sealed class BgsLightingSkySheet
 	[Property, Group( nameof( OverrideLighting ) ), Title( "Shadow Hardness" ), Range( 0f, 1f ), Step( 0.02f )]
 	public float SunShadowHardness { get; set; }
 
-	[Property, ToggleGroup( nameof( OverrideAmbientAndSky ), Label = "Ambient & 2D Skybox" )]
+	[Property, ToggleGroup( nameof( OverrideAmbientAndSky ), Label = "Ambient & 2D Skybox (Manual)" )]
 	public bool OverrideAmbientAndSky { get; set; }
 
 	[Property, Group( nameof( OverrideAmbientAndSky ) ), Title( "Ambient Color" )]
@@ -1191,11 +1214,15 @@ public sealed class BgsLightingSkySheet
 	public void LoadFrom( BgsGraphicsProfile p )
 	{
 		if ( p == null ) return;
+		DayNightMode = p.DayNightMode;
+		TimeOfDayHours = p.TimeOfDayHours;
+		SunCycleEnabled = p.SunCycleEnabled;
+		SunCycleSpeed = p.SunCycleSpeed;
+		DayNightMoonlight = p.DayNightMoonlight;
+		DayNightAffectSky = p.DayNightAffectSky;
 		OverrideLighting = p.OverrideLighting;
 		SunPitch = p.SunPitch;
 		SunYaw = p.SunYaw;
-		SunCycleEnabled = p.SunCycleEnabled;
-		SunCycleSpeed = p.SunCycleSpeed;
 		SunIntensity = p.SunIntensity;
 		SunTemperatureK = p.SunTemperatureK;
 		SunColor = p.SunColor.ToColor();
@@ -1223,11 +1250,16 @@ public sealed class BgsLightingSkySheet
 		if ( p == null ) return false;
 		bool changed = false;
 
+		if ( p.DayNightMode != DayNightMode ) { p.DayNightMode = DayNightMode; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.TimeOfDayHours, TimeOfDayHours ) ) { p.TimeOfDayHours = TimeOfDayHours; changed = true; }
+		if ( p.SunCycleEnabled != SunCycleEnabled ) { p.SunCycleEnabled = SunCycleEnabled; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.SunCycleSpeed, SunCycleSpeed ) ) { p.SunCycleSpeed = SunCycleSpeed; changed = true; }
+		if ( p.DayNightMoonlight != DayNightMoonlight ) { p.DayNightMoonlight = DayNightMoonlight; changed = true; }
+		if ( p.DayNightAffectSky != DayNightAffectSky ) { p.DayNightAffectSky = DayNightAffectSky; changed = true; }
+
 		if ( p.OverrideLighting != OverrideLighting ) { p.OverrideLighting = OverrideLighting; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunPitch, SunPitch ) ) { p.SunPitch = SunPitch; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunYaw, SunYaw ) ) { p.SunYaw = SunYaw; changed = true; }
-		if ( p.SunCycleEnabled != SunCycleEnabled ) { p.SunCycleEnabled = SunCycleEnabled; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.SunCycleSpeed, SunCycleSpeed ) ) { p.SunCycleSpeed = SunCycleSpeed; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunIntensity, SunIntensity ) ) { p.SunIntensity = SunIntensity; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunTemperatureK, SunTemperatureK ) ) { p.SunTemperatureK = SunTemperatureK; changed = true; }
 		if ( BgsSheetSync.ColorChanged( p.SunColor, SunColor ) ) { p.SunColor = BgsColorData.FromColor( SunColor ); changed = true; }

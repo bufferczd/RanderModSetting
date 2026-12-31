@@ -11,8 +11,6 @@ public sealed class BgsSceneAtmosphereBridge
 	private bool _lightingWasOverridden;
 	private bool _qualityWasOverridden;
 	private bool _sceneLightApiBlocked = true;
-	private bool _cycleWasEnabled;
-	private float _cycleYaw;
 	private bool _shadowStatusBlocked;
 	private float _nextShadowRefreshTime;
 	private int _lastShadowConfigHash;
@@ -21,6 +19,65 @@ public sealed class BgsSceneAtmosphereBridge
 	private bool _ddgiWasOverridden;
 	private bool _envmapWasOverridden;
 	private bool _volFogWasOverridden;
+
+	private bool _cycleWasEnabled;
+	private float _cycleYaw;
+	private bool _dayNightInitialized;
+	private float _cycleHours = 12.0f;
+	private float _lastProfileHours = -1.0f;
+
+	public float CurrentTimeOfDayHours { get; set; } = 12.0f;
+	public bool IsDayNightActive { get; set; }
+
+	private static float Smooth01( float t )
+	{
+		t = t.Clamp( 0f, 1f );
+		return t * t * (3f - 2f * t);
+	}
+
+	private static float LerpF( float a, float b, float t ) => a + (b - a) * t;
+
+	private static Color LerpC( Color a, Color b, float t )
+	{
+		return new Color(
+			a.r + (b.r - a.r) * t,
+			a.g + (b.g - a.g) * t,
+			a.b + (b.b - a.b) * t,
+			a.a + (b.a - a.a) * t
+		);
+	}
+
+	// 8-stop smooth 24h cycle curve: 00:00, 05:00, 06:30, 09:00, 12:30, 17:30, 19:15, 21:15 -> wraps to 24:00
+	private static float EvalFloat24( float h, float k0, float k1, float k2, float k3, float k4, float k5, float k6, float k7 )
+	{
+		if ( h < 5.0f ) return LerpF( k0, k1, Smooth01( h / 5.0f ) );
+		if ( h < 6.5f ) return LerpF( k1, k2, Smooth01( (h - 5.0f) / 1.5f ) );
+		if ( h < 9.0f ) return LerpF( k2, k3, Smooth01( (h - 6.5f) / 2.5f ) );
+		if ( h < 12.5f ) return LerpF( k3, k4, Smooth01( (h - 9.0f) / 3.5f ) );
+		if ( h < 17.5f ) return LerpF( k4, k5, Smooth01( (h - 12.5f) / 5.0f ) );
+		if ( h < 19.25f ) return LerpF( k5, k6, Smooth01( (h - 17.5f) / 1.75f ) );
+		if ( h < 21.25f ) return LerpF( k6, k7, Smooth01( (h - 19.25f) / 2.0f ) );
+		return LerpF( k7, k0, Smooth01( (h - 21.25f) / 2.75f ) );
+	}
+
+	private static Color EvalColor24( float h, Color k0, Color k1, Color k2, Color k3, Color k4, Color k5, Color k6, Color k7 )
+	{
+		if ( h < 5.0f ) return LerpC( k0, k1, Smooth01( h / 5.0f ) );
+		if ( h < 6.5f ) return LerpC( k1, k2, Smooth01( (h - 5.0f) / 1.5f ) );
+		if ( h < 9.0f ) return LerpC( k2, k3, Smooth01( (h - 6.5f) / 2.5f ) );
+		if ( h < 12.5f ) return LerpC( k3, k4, Smooth01( (h - 9.0f) / 3.5f ) );
+		if ( h < 17.5f ) return LerpC( k4, k5, Smooth01( (h - 12.5f) / 5.0f ) );
+		if ( h < 19.25f ) return LerpC( k5, k6, Smooth01( (h - 17.5f) / 1.75f ) );
+		if ( h < 21.25f ) return LerpC( k6, k7, Smooth01( (h - 19.25f) / 2.0f ) );
+		return LerpC( k7, k0, Smooth01( (h - 21.25f) / 2.75f ) );
+	}
+
+	public void ResetCycleTime()
+	{
+		_dayNightInitialized = false;
+		_cycleWasEnabled = false;
+		_lastProfileHours = -1.0f;
+	}
 
 	public void Apply( BgsGraphicsProfile p, BgsSceneSnapshot snap, bool lockMapLighting, float deltaTime )
 	{
@@ -31,10 +88,150 @@ public sealed class BgsSceneAtmosphereBridge
 	{
 		if ( snap == null || !snap.Captured ) return;
 
-		// 1. Directional Light (Sun / Time of Day — non-mutating full day/night cycle)
-		bool applyLighting = p.OverrideLighting && !lockMapLighting;
-		if ( applyLighting )
+		bool applyDayNight = p.DayNightMode && !lockMapLighting;
+		bool applyLighting = (p.OverrideLighting || p.DayNightMode) && !lockMapLighting;
+		IsDayNightActive = applyDayNight;
+
+		Color dnAmbient = Color.White;
+		Color dnSkyTint = Color.White;
+		Color dnDdgiTint = Color.White;
+		float dnDdgiIntensity = 1.0f;
+
+		// 1. Directional Light (Full 24h Day/Night Engine OR Manual Sun Override)
+		if ( applyDayNight )
 		{
+			float profHours = p.TimeOfDayHours;
+			while ( profHours < 0f ) profHours += 24f;
+			while ( profHours >= 24f ) profHours -= 24f;
+
+			if ( !_dayNightInitialized || MathF.Abs( profHours - _lastProfileHours ) > 0.001f )
+			{
+				_cycleHours = profHours;
+				_lastProfileHours = profHours;
+				_dayNightInitialized = true;
+			}
+
+			if ( p.SunCycleEnabled && deltaTime > 0f )
+			{
+				// 15 deg/hour: at default speed 4 deg/s, full 24h cycle = 90 seconds
+				_cycleHours += (p.SunCycleSpeed.Clamp( 0.1f, 60f ) / 15.0f) * deltaTime;
+				while ( _cycleHours >= 24.0f ) _cycleHours -= 24.0f;
+				while ( _cycleHours < 0.0f ) _cycleHours += 24.0f;
+			}
+
+			float h = _cycleHours;
+			CurrentTimeOfDayHours = h;
+
+			float sunElev = MathF.Sin( (h - 6.0f) * (MathF.PI / 12.0f) ) * 68.0f;
+			float sunYaw = (p.SunYaw + (h - 6.0f) * 15.0f) % 360.0f;
+			if ( sunYaw < 0f ) sunYaw += 360.0f;
+
+			float intensityScale = p.OverrideLighting ? (p.SunIntensity / 2.0f).Clamp( 0.15f, 4.0f ) : 1.0f;
+			float baseDayInt = EvalFloat24( h, 0.34f, 0.24f, 1.85f, 2.35f, 2.68f, 2.05f, 0.26f, 0.34f );
+			float effectivePitch;
+			float effectiveYaw;
+			float effectiveIntensity;
+			float effectiveHardness;
+
+			if ( sunElev >= -2.0f )
+			{
+				effectivePitch = MathF.Max( 3.0f, sunElev );
+				effectiveYaw = sunYaw;
+				float sunFade = Smooth01( (sunElev + 2.0f) / 9.0f );
+				effectiveIntensity = baseDayInt * intensityScale * sunFade;
+				effectiveHardness = LerpF( 0.35f, 0.54f, Smooth01( sunElev / 60.0f ) );
+			}
+			else
+			{
+				// Opposite Moon arc: crosses over at sunElev = -2 deg where intensity ~ 0 (zero shadow pop)
+				effectivePitch = MathF.Max( 14.0f, (-sunElev) * 0.65f + 12.0f );
+				effectiveYaw = (sunYaw + 180.0f) % 360.0f;
+				float moonFade = Smooth01( (-sunElev - 2.0f) / 10.0f );
+				effectiveIntensity = p.DayNightMoonlight ? (0.36f * intensityScale * moonFade) : 0.0f;
+				effectiveHardness = 0.28f;
+			}
+
+			float effectiveTemp = EvalFloat24( h, 9200f, 8200f, 3200f, 5600f, 6450f, 3050f, 8600f, 9200f );
+			Color sunCol = EvalColor24( h,
+				new Color( 0.46f, 0.64f, 1.00f ), // 00:00 Midnight Moon
+				new Color( 0.56f, 0.64f, 0.90f ), // 05:00 Pre-Dawn
+				new Color( 1.00f, 0.72f, 0.46f ), // 06:30 Sunrise
+				new Color( 1.00f, 0.96f, 0.89f ), // 09:00 Morning
+				new Color( 1.00f, 0.99f, 0.96f ), // 12:30 Noon
+				new Color( 1.00f, 0.67f, 0.40f ), // 17:30 Golden Sunset
+				new Color( 0.52f, 0.58f, 0.90f ), // 19:15 Dusk
+				new Color( 0.46f, 0.64f, 1.00f )  // 21:15 Night Moon
+			);
+			Color skyFill = EvalColor24( h,
+				new Color( 0.06f, 0.10f, 0.22f ),
+				new Color( 0.16f, 0.19f, 0.35f ),
+				new Color( 0.86f, 0.54f, 0.42f ),
+				new Color( 0.62f, 0.78f, 1.00f ),
+				new Color( 0.65f, 0.82f, 1.00f ),
+				new Color( 0.90f, 0.49f, 0.35f ),
+				new Color( 0.14f, 0.17f, 0.33f ),
+				new Color( 0.06f, 0.10f, 0.22f )
+			);
+			dnAmbient = EvalColor24( h,
+				new Color( 0.07f, 0.10f, 0.19f ),
+				new Color( 0.15f, 0.17f, 0.27f ),
+				new Color( 0.42f, 0.32f, 0.28f ),
+				new Color( 0.44f, 0.49f, 0.58f ),
+				new Color( 0.48f, 0.53f, 0.62f ),
+				new Color( 0.45f, 0.31f, 0.26f ),
+				new Color( 0.13f, 0.15f, 0.26f ),
+				new Color( 0.07f, 0.10f, 0.19f )
+			);
+			dnSkyTint = EvalColor24( h,
+				new Color( 0.06f, 0.09f, 0.18f ),
+				new Color( 0.18f, 0.21f, 0.38f ),
+				new Color( 0.95f, 0.66f, 0.48f ),
+				new Color( 0.96f, 0.98f, 1.00f ),
+				new Color( 1.00f, 1.00f, 1.00f ),
+				new Color( 0.98f, 0.62f, 0.42f ),
+				new Color( 0.15f, 0.18f, 0.34f ),
+				new Color( 0.06f, 0.09f, 0.18f )
+			);
+			dnDdgiTint = EvalColor24( h,
+				new Color( 0.52f, 0.66f, 1.00f ),
+				new Color( 0.68f, 0.74f, 0.95f ),
+				new Color( 1.00f, 0.86f, 0.74f ),
+				new Color( 1.00f, 0.99f, 0.96f ),
+				new Color( 1.00f, 1.00f, 1.00f ),
+				new Color( 1.00f, 0.84f, 0.70f ),
+				new Color( 0.62f, 0.70f, 0.96f ),
+				new Color( 0.52f, 0.66f, 1.00f )
+			);
+			dnDdgiIntensity = EvalFloat24( h, 0.28f, 0.42f, 0.82f, 1.00f, 1.08f, 0.82f, 0.38f, 0.28f );
+
+			var rot = Rotation.From( effectivePitch, effectiveYaw, 0f );
+			for ( int i = 0; i < snap.DirectionalLights.Count; i++ )
+			{
+				var entry = snap.DirectionalLights[i];
+				if ( entry == null || !entry.Target.IsValid() ) continue;
+				entry.Target.WorldRotation = rot;
+				entry.Target.LightColor = sunCol;
+				entry.Target.Intensity = effectiveIntensity;
+				entry.Target.Temperature = effectiveTemp;
+				entry.Target.SkyColor = skyFill;
+				if ( p.OverrideLighting )
+				{
+					entry.Target.Shadows = p.SunShadows;
+					entry.Target.ContactShadows = p.SunContactShadows;
+					entry.Target.ShadowCascadeCount = p.SunShadowCascades.Clamp( 1, 4 );
+					entry.Target.ShadowHardness = p.SunShadowHardness.Clamp( 0f, 1f );
+				}
+				else
+				{
+					entry.Target.Shadows = entry.Shadows;
+					entry.Target.ShadowHardness = effectiveHardness;
+				}
+			}
+			_lightingWasOverridden = true;
+		}
+		else if ( applyLighting )
+		{
+			_dayNightInitialized = false;
 			float effectiveYaw = p.SunYaw;
 			float effectivePitch = p.SunPitch;
 			float effectiveIntensity = p.SunIntensity;
@@ -79,32 +276,37 @@ public sealed class BgsSceneAtmosphereBridge
 			}
 			_lightingWasOverridden = true;
 		}
-		else if ( _lightingWasOverridden )
+		else
 		{
-			snap.RestoreDirectionalLights();
-			_lightingWasOverridden = false;
+			_dayNightInitialized = false;
+			if ( _lightingWasOverridden )
+			{
+				snap.RestoreDirectionalLights();
+				_lightingWasOverridden = false;
+			}
 		}
 
 		// 1b. Independent Real-Time Shadow Quality Engine (runs cleanly above lighting & lockMapLighting)
 		ApplyShadowQuality( p, snap, scene, applyLighting );
 
-		// 2. AmbientLight & SkyBox2D
-		bool applyAmbientSky = p.OverrideAmbientAndSky && !lockMapLighting;
+		// 2. AmbientLight & SkyBox2D (manual override OR driven by 24h Day/Night)
+		bool applyDayNightSky = applyDayNight && p.DayNightAffectSky;
+		bool applyAmbientSky = (p.OverrideAmbientAndSky || applyDayNightSky) && !lockMapLighting;
 		if ( applyAmbientSky )
 		{
-			var ambColor = p.AmbientColor.ToColor();
+			var ambColor = p.OverrideAmbientAndSky ? p.AmbientColor.ToColor() : dnAmbient;
 			foreach ( var entry in snap.AmbientLights )
 			{
 				if ( !entry.Target.IsValid() ) continue;
 				entry.Target.Color = ambColor;
 			}
 
-			var skyTint = p.SkyTint.ToColor();
+			var skyTint = p.OverrideAmbientAndSky ? p.SkyTint.ToColor() : dnSkyTint;
 			foreach ( var entry in snap.SkyBoxes )
 			{
 				if ( !entry.Target.IsValid() ) continue;
 				entry.Target.Tint = skyTint;
-				entry.Target.SkyIndirectLighting = p.SkyIndirectLighting;
+				entry.Target.SkyIndirectLighting = p.OverrideAmbientAndSky ? p.SkyIndirectLighting : entry.SkyIndirectLighting;
 			}
 			_ambientSkyWasOverridden = true;
 		}
@@ -114,18 +316,18 @@ public sealed class BgsSceneAtmosphereBridge
 			_ambientSkyWasOverridden = false;
 		}
 
-		// 3. Indirect Light Volumes (DDGI runtime adjustments — no editor bake required)
-		bool applyDdgi = p.OverrideIndirectVolumes && !lockMapLighting;
+		// 3. Indirect Light Volumes (DDGI runtime adjustments — manual OR 24h Day/Night)
+		bool applyDdgi = (p.OverrideIndirectVolumes || applyDayNightSky) && !lockMapLighting;
 		if ( applyDdgi )
 		{
-			var tint = p.DdgiTint.ToColor();
+			var tint = p.OverrideIndirectVolumes ? p.DdgiTint.ToColor() : dnDdgiTint;
 			foreach ( var entry in snap.IndirectVolumes )
 			{
 				if ( !entry.Target.IsValid() ) continue;
 				entry.Target.RuntimeTint = tint;
-				entry.Target.RuntimeIntensity = p.DdgiIntensity.Clamp( 0f, 4f );
-				entry.Target.RuntimeContrast = p.DdgiContrast.Clamp( 0f, 2f );
-				entry.Target.RuntimeSaturation = p.DdgiSaturation.Clamp( 0f, 2f );
+				entry.Target.RuntimeIntensity = p.OverrideIndirectVolumes ? p.DdgiIntensity.Clamp( 0f, 4f ) : (entry.RuntimeIntensity * dnDdgiIntensity).Clamp( 0f, 4f );
+				entry.Target.RuntimeContrast = p.OverrideIndirectVolumes ? p.DdgiContrast.Clamp( 0f, 2f ) : entry.RuntimeContrast;
+				entry.Target.RuntimeSaturation = p.OverrideIndirectVolumes ? p.DdgiSaturation.Clamp( 0f, 2f ) : entry.RuntimeSaturation;
 			}
 			_ddgiWasOverridden = true;
 		}
@@ -193,6 +395,9 @@ public sealed class BgsSceneAtmosphereBridge
 	{
 		_qualityWasOverridden = false;
 		_cycleWasEnabled = false;
+		_dayNightInitialized = false;
+		_lastProfileHours = -1.0f;
+		IsDayNightActive = false;
 		_lastShadowConfigHash = 0;
 		_lastShadowDiag = "";
 		_lightingWasOverridden = false;

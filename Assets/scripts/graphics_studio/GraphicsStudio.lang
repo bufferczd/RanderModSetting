@@ -411,5 +411,85 @@
   "preset.arch_viz_daylight.desc": {
     "en": "Neutral 6500K AgX clarity, clean AO, soft daylight shadows, and zero artificial grain.",
     "ar": "نقاء 6500K محايد مع AgX وAO نظيف وظلال نهارية ناعمة لعرض المباني والنماذج."
+  },
+  "preset.live_day_night.name": {
+    "en": "Live 24h Day/Night",
+    "ar": "دورة نهار وليل 24 ساعة"
+  },
+  "preset.live_day_night.desc": {
+    "en": "Full dynamic 24-hour sun, moon, sky, ambient, and DDGI cycle starting at sunrise.",
+    "ar": "دورة 24 ساعة حية كاملة للشمس والقمر والسماء والإضاءة المحيطة تبدأ من الفجر."
+  },
+  "preset.true_realism_hdr.name": {
+    "en": "True-to-Life Realism",
+    "ar": "ألوان واقعية حقيقية HDR"
+  },
+  "preset.true_realism_hdr.desc": {
+    "en": "Neutral AgX color science, subtle vibrance, physical bloom, and clean AO for any map.",
+    "ar": "ألوان AgX محايدة وواقعية مع إشراق متوازن وتوهج فيزيائي وAO نظيف لأي خريطة."
+  },
+  "preset.natural_eye.name": {
+    "en": "Natural Human Eye",
+    "ar": "رؤية العين البشرية"
+  },
+  "preset.natural_eye.desc": {
+    "en": "Unfiltered real-world balance with gentle eye adaptation and zero artificial effects.",
+    "ar": "توازن بصري طبيعي نقي بتكيّف تعريض هادئ وبدون أي تأثيرات مصطنعة."
+  },
+  "preset.dslr_sony_raw.name": {
+    "en": "DSLR Natural RAW",
+    "ar": "كاميرا DSLR احترافية"
+  },
+  "preset.dslr_sony_raw.desc": {
+    "en": "Full-frame camera clarity, realistic tonal punch, subtle auto-focus bokeh, and crisp detail.",
+    "ar": "وضوح عدسة Full-Frame وتباين واقعي مع عزل تلقائي لطيف وتفاصيل حادة."
+  },
+  "preset.bodycam_realism.name": {
+    "en": "Bodycam Realism",
+    "ar": "واقعية Bodycam"
+  },
+  "preset.bodycam_realism.desc": {
+    "en": "Raw high-contrast action camera with fast auto-exposure, subtle chromatic fringe, and grain.",
+    "ar": "طابع كاميرا حركة واقعية بتعريض سريع وتباين خام وحبيبات مستشعر خفيفة."
+  },
+  "preset.vivid_nature.name": {
+    "en": "Vivid Natural Colors",
+    "ar": "ألوان طبيعية نابضة"
+  },
+  "preset.vivid_nature.desc": {
+    "en": "Polarized clear-day vibrancy that enriches foliage and skies without clipping highlights.",
+    "ar": "ألوان نهارية نابضة تحسّن الطبيعة والسماء بـ Vibrance ذكي دون حرق السطوع."
+  },
+  "preset.coastal_morning.name": {
+    "en": "Coastal Morning",
+    "ar": "صباح ساحلي مشرق"
+  },
+  "preset.coastal_morning.desc": {
+    "en": "Fresh 08:30 morning sunlight, crisp dynamic sky, and light distant horizon air.",
+    "ar": "شمس صباحية صافية (08:30) مع سماء مشرقة وهواء أفق خفيف بعيد المدى."
+  },
+  "preset.twilight_blue_hour.name": {
+    "en": "Blue Hour Twilight",
+    "ar": "الساعة الزرقاء"
+  },
+  "preset.twilight_blue_hour.desc": {
+    "en": "Authentic 19:00 post-sunset indigo dusk with deep sky fill and glowing lights.",
+    "ar": "غسق الساعة الزرقاء (19:00) بإضاءة نيلية عميقة وتوهج جميل للمصابيح."
+  },
+  "preset.matte_editorial.name": {
+    "en": "Matte Editorial Film",
+    "ar": "سينمائي مطفي حديث"
+  },
+  "preset.matte_editorial.desc": {
+    "en": "Restrained A24-style matte shadows, warm highlights, subtle halation, and clean framing.",
+    "ar": "ظلال مطفية ناعمة بطابع سينمائي حديث وإضاءات دافئة مع هالة ضوئية خفيفة."
+  },
+  "preset.warm_mediterranean.name": {
+    "en": "Warm Mediterranean",
+    "ar": "شمس متوسطية دافئة"
+  },
+  "preset.warm_mediterranean.desc": {
+    "en": "Sun-drenched 15:30 afternoon warmth with rich golden tones and crisp blue shadows.",
+    "ar": "أجواء ظهيرة دافئة (15:30) بلمسة ذهبية طبيعية وظلال زرقاء واضحة."
   }
 }

@@ -24,7 +24,7 @@ public static class BgsPresetCatalog
 {
 	public static List<BgsPresetEntry> BuildBuiltInPresets()
 	{
-		var list = new List<BgsPresetEntry>( 30 );
+		var list = new List<BgsPresetEntry>( 40 );
 
 		// 1. Map Default
 		list.Add( Make( "map_default", BgsPresetCategory.Performance, "restart_alt", "#94a3b8", new BgsGraphicsProfile
@@ -1140,6 +1140,333 @@ public static class BgsPresetCatalog
 			CinematicShaderEnabled = true,
 			CinematicStrength = 0.4f,
 			Vibrance = 0.10f
+		} ) );
+
+
+		// 31. Live 24h Day/Night Cycle
+		list.Add( Make( "live_day_night", BgsPresetCategory.Cinematic, "schedule", "#38bdf8", new BgsGraphicsProfile
+		{
+			PresetId = "live_day_night",
+			Name = "Live 24h Day/Night",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.72f,
+			MaximumExposure = 2.6f,
+			ExposureCompensation = 0.05f,
+			ExposureRate = 1.6f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.42f,
+			BloomThreshold = 1.05f,
+			BloomSoftKnee = 0.6f,
+			BloomScatter = 0.68f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.72f,
+			AoRadius = 96,
+			DayNightMode = true,
+			TimeOfDayHours = 7.0f,
+			SunCycleEnabled = true,
+			SunCycleSpeed = 5.0f,
+			DayNightMoonlight = true,
+			DayNightAffectSky = true
+		} ) );
+
+		// 32. True-to-Life Realism HDR (Neutral, faithful color enhancement for any map)
+		list.Add( Make( "true_realism_hdr", BgsPresetCategory.Performance, "hdr_on", "#22d3ee", new BgsGraphicsProfile
+		{
+			PresetId = "true_realism_hdr",
+			Name = "True-to-Life Realism",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.88f,
+			MaximumExposure = 2.6f,
+			ExposureCompensation = 0.04f,
+			ExposureRate = 1.5f,
+			OverrideColorAdjustments = true,
+			Saturation = 1.03f,
+			Contrast = 1.04f,
+			Brightness = 1.0f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.28f,
+			BloomThreshold = 1.25f,
+			BloomSoftKnee = 0.55f,
+			BloomScatter = 0.62f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.68f,
+			AoRadius = 88,
+			AoFalloffRange = 0.82f,
+			OverrideSharpen = true,
+			SharpenScale = 0.32f,
+			SharpenTexelSize = 0.9f,
+			CinematicShaderEnabled = true,
+			CinematicStrength = 0.45f,
+			Vibrance = 0.08f
+		} ) );
+
+		// 33. Natural Human Eye (Zero artificial effects, pure real-world balance)
+		list.Add( Make( "natural_eye", BgsPresetCategory.Studio, "remove_red_eye", "#34d399", new BgsGraphicsProfile
+		{
+			PresetId = "natural_eye",
+			Name = "Natural Human Eye",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.92f,
+			MaximumExposure = 2.4f,
+			ExposureCompensation = 0.02f,
+			ExposureRate = 1.4f,
+			OverrideColorGrading = true,
+			GradingMethod = ColorGrading.GradingType.TemperatureControl,
+			ColorTempK = 6350f,
+			GradingBlendFactor = 0.35f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.20f,
+			BloomThreshold = 1.35f,
+			BloomScatter = 0.55f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.58f,
+			AoRadius = 80,
+			OverrideSharpen = true,
+			SharpenScale = 0.24f
+		} ) );
+
+		// 34. DSLR Natural RAW (Full-frame photography look + subtle bokeh)
+		list.Add( Make( "dslr_sony_raw", BgsPresetCategory.Studio, "photo_camera", "#60a5fa", new BgsGraphicsProfile
+		{
+			PresetId = "dslr_sony_raw",
+			Name = "DSLR Natural RAW",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.90f,
+			MaximumExposure = 2.5f,
+			ExposureCompensation = 0.06f,
+			OverrideColorAdjustments = true,
+			Saturation = 1.06f,
+			Contrast = 1.08f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.30f,
+			BloomThreshold = 1.2f,
+			OverrideDepthOfField = true,
+			DofAutoFocus = true,
+			DofAutoFocusSpeed = 9f,
+			DofBlurSize = 7.5f,
+			DofFocusRange = 950f,
+			DofFrontBlur = false,
+			DofBackBlur = true,
+			DofBladeCount = 9,
+			DofBladeRoundness = 0.45f,
+			OverrideVignette = true,
+			VignetteIntensity = 0.14f,
+			VignetteSmoothness = 0.85f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.72f,
+			AoRadius = 92,
+			OverrideSharpen = true,
+			SharpenScale = 0.38f,
+			CinematicShaderEnabled = true,
+			CinematicStrength = 0.55f,
+			LiftColor = new BgsColorData( 0.49f, 0.495f, 0.505f, 1f ),
+			GainColor = new BgsColorData( 0.515f, 0.51f, 0.50f, 1f ),
+			Vibrance = 0.12f
+		} ) );
+
+		// 35. Tactical Bodycam Realism (Unrecord-style raw action camera)
+		list.Add( Make( "bodycam_realism", BgsPresetCategory.Cinematic, "videocam", "#94a3b8", new BgsGraphicsProfile
+		{
+			PresetId = "bodycam_realism",
+			Name = "Bodycam Realism",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.ACES,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.75f,
+			MaximumExposure = 3.2f,
+			ExposureCompensation = 0.14f,
+			ExposureRate = 4.5f,
+			OverrideColorAdjustments = true,
+			Saturation = 0.84f,
+			Contrast = 1.15f,
+			Brightness = 1.01f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.44f,
+			BloomThreshold = 0.96f,
+			BloomScatter = 0.72f,
+			OverrideChromaticAberration = true,
+			ChromaticScale = 0.14f,
+			OverrideFilmGrain = true,
+			FilmGrainIntensity = 0.09f,
+			FilmGrainResponse = 0.45f,
+			OverrideVignette = true,
+			VignetteIntensity = 0.22f,
+			VignetteSmoothness = 0.72f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.82f,
+			AoRadius = 104,
+			OverrideSharpen = true,
+			SharpenScale = 0.62f,
+			SharpenTexelSize = 0.95f
+		} ) );
+
+		// 36. Vivid Natural Colors (Polarized clear-day color richness)
+		list.Add( Make( "vivid_nature", BgsPresetCategory.Cinematic, "palette", "#10b981", new BgsGraphicsProfile
+		{
+			PresetId = "vivid_nature",
+			Name = "Vivid Natural Colors",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.90f,
+			MaximumExposure = 2.6f,
+			ExposureCompensation = 0.08f,
+			OverrideColorAdjustments = true,
+			Saturation = 1.07f,
+			Contrast = 1.07f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.34f,
+			BloomThreshold = 1.15f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.72f,
+			AoRadius = 92,
+			OverrideSharpen = true,
+			SharpenScale = 0.35f,
+			CinematicShaderEnabled = true,
+			CinematicStrength = 0.75f,
+			Vibrance = 0.32f,
+			Halation = 0.08f
+		} ) );
+
+		// 37. Crisp Coastal Morning (08:30 dynamic sky + clean distant air)
+		list.Add( Make( "coastal_morning", BgsPresetCategory.Cinematic, "wb_sunny", "#38bdf8", new BgsGraphicsProfile
+		{
+			PresetId = "coastal_morning",
+			Name = "Coastal Morning",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			ExposureCompensation = 0.06f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.32f,
+			BloomThreshold = 1.15f,
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.68f,
+			AoRadius = 88,
+			DayNightMode = true,
+			TimeOfDayHours = 8.5f,
+			SunCycleEnabled = false,
+			DayNightAffectSky = true,
+			OverrideFog = true,
+			FogEnabled = true,
+			FogDistanceEnabled = true,
+			FogDistanceMode = FogMode.Exponential,
+			FogStartDistance = 950f,
+			FogAttenuationDistance = 9500f,
+			FogMaximumOpacity = 0.38f,
+			FogHeightEnabled = false,
+			FogColorSource = FogColorSource.SceneSky,
+			FogSunLightingEnabled = true,
+			FogSunIntensity = 0.75f,
+			FogSkyAffect = 0.18f
+		} ) );
+
+		// 38. Blue Hour Twilight (19:00 authentic post-sunset dusk)
+		list.Add( Make( "twilight_blue_hour", BgsPresetCategory.Cinematic, "nights_stay", "#6366f1", new BgsGraphicsProfile
+		{
+			PresetId = "twilight_blue_hour",
+			Name = "Blue Hour Twilight",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.ACES,
+			AutoExposureEnabled = true,
+			MinimumExposure = 0.68f,
+			MaximumExposure = 2.1f,
+			ExposureCompensation = -0.25f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.72f,
+			BloomThreshold = 0.88f,
+			BloomScatter = 0.76f,
+			BloomTint = new BgsColorData( 0.86f, 0.90f, 1.0f, 1f ),
+			OverrideVignette = true,
+			VignetteIntensity = 0.24f,
+			DayNightMode = true,
+			TimeOfDayHours = 19.0f,
+			SunCycleEnabled = false,
+			DayNightMoonlight = true,
+			DayNightAffectSky = true,
+			OverrideFog = true,
+			FogEnabled = true,
+			FogDistanceEnabled = true,
+			FogDistanceMode = FogMode.Exponential,
+			FogStartDistance = 650f,
+			FogAttenuationDistance = 6400f,
+			FogMaximumOpacity = 0.56f,
+			FogHeightEnabled = false,
+			FogColorSource = FogColorSource.SceneSky,
+			FogSunLightingEnabled = false,
+			FogSkyAffect = 0.28f
+		} ) );
+
+		// 39. Matte Editorial Film (Soft lifted shadows, restrained cinema realism)
+		list.Add( Make( "matte_editorial", BgsPresetCategory.Stylized, "movie_filter", "#a78bfa", new BgsGraphicsProfile
+		{
+			PresetId = "matte_editorial",
+			Name = "Matte Editorial Film",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.ACES,
+			ExposureCompensation = 0.0f,
+			OverrideColorAdjustments = true,
+			Saturation = 0.90f,
+			Contrast = 1.04f,
+			OverrideFilmGrain = true,
+			FilmGrainIntensity = 0.06f,
+			FilmGrainResponse = 0.6f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.36f,
+			BloomThreshold = 1.08f,
+			CinematicShaderEnabled = true,
+			CinematicStrength = 0.85f,
+			LiftColor = new BgsColorData( 0.525f, 0.525f, 0.535f, 1f ),
+			GammaColor = new BgsColorData( 0.50f, 0.50f, 0.495f, 1f ),
+			GainColor = new BgsColorData( 0.535f, 0.515f, 0.485f, 1f ),
+			Vibrance = 0.06f,
+			Halation = 0.16f
+		} ) );
+
+		// 40. Warm Mediterranean Afternoon (15:30 sunlit natural warmth)
+		list.Add( Make( "warm_mediterranean", BgsPresetCategory.Cinematic, "light_mode", "#f59e0b", new BgsGraphicsProfile
+		{
+			PresetId = "warm_mediterranean",
+			Name = "Warm Mediterranean",
+			OverrideTonemapping = true,
+			TonemapMode = Tonemapping.TonemappingMode.AgX,
+			ExposureCompensation = 0.08f,
+			OverrideColorGrading = true,
+			GradingMethod = ColorGrading.GradingType.TemperatureControl,
+			ColorTempK = 5700f,
+			GradingBlendFactor = 0.42f,
+			OverrideBloom = true,
+			BloomMode = SceneCamera.BloomAccessor.BloomMode.Screen,
+			BloomStrength = 0.38f,
+			BloomThreshold = 1.12f,
+			BloomTint = new BgsColorData( 1.0f, 0.94f, 0.82f, 1f ),
+			OverrideAmbientOcclusion = true,
+			AoIntensity = 0.72f,
+			AoRadius = 92,
+			DayNightMode = true,
+			TimeOfDayHours = 15.5f,
+			SunCycleEnabled = false,
+			DayNightAffectSky = true,
+			CinematicShaderEnabled = true,
+			CinematicStrength = 0.65f,
+			Vibrance = 0.20f,
+			Halation = 0.12f
 		} ) );
 
 		return list;

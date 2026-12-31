@@ -252,7 +252,7 @@ public sealed class BgsSceneAtmosphereBridge
 			entry.Target.ContactShadows = contactSh;
 			entry.Target.ShadowCascadeCount = cascades;
 			entry.Target.ShadowCascadeSplitRatio = splitRatio;
-			entry.Target.IncludeStaticShadowCasters = p.IncludeStaticShadowCasters ? true : entry.IncludeStaticShadowCasters;
+			entry.Target.IncludeStaticShadowCasters = p.IncludeStaticShadowCasters;
 			entry.Target.ShadowHardness = hardness;
 			entry.Target.ShadowBias = bias > 0.00001f ? bias : entry.ShadowBias;
 		}

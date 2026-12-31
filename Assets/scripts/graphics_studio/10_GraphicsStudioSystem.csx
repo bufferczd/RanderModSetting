@@ -97,14 +97,11 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 	private Blur _blur;
 	private Pixelate _pixelate;
 	private AmbientOcclusion _ambientOcclusion;
-	private ScreenSpaceReflections _ssr;
 	private Fog _fog;
 	private BgsPerformanceHudComponent _hudOverlay;
 	private bool _isDuplicate;
 	private bool _sceneBloomForcedOff;
 	private bool _sceneAoForcedOff;
-	private bool _sceneSsrOverridden;
-	private bool _ssrApiBlocked;
 
 	private BgsCinematicEffect _cinematicEffect;
 	private BgsStylizedEffect _stylizedEffect;
@@ -627,7 +624,6 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		_blur = _root.AddComponent<Blur>( false );
 		_pixelate = _root.AddComponent<Pixelate>( false );
 		_ambientOcclusion = _root.AddComponent<AmbientOcclusion>( false );
-		_ssr = _root.AddComponent<ScreenSpaceReflections>( false );
 		_fog = _root.AddComponent<Fog>( false );
 
 		_cinematicEffect = CreateScriptComp( _root, "BgsCinematicEffect", false ) as BgsCinematicEffect;
@@ -758,12 +754,10 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			Snapshot.RestoreEnvmapProbes();
 			Snapshot.RestoreSceneBlooms();
 			Snapshot.RestoreSceneAos();
-			Snapshot.RestoreSceneSsrs();
 			Snapshot.RestoreVolumetricFog();
 			Snapshot.RestoreConVars();
 			_sceneBloomForcedOff = false;
 			_sceneAoForcedOff = false;
-			_sceneSsrOverridden = false;
 			_atmosphere.ResetTracking();
 			_lastAppliedConVarHash = 0;
 			ActivePassCount = 0;
@@ -943,10 +937,11 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			passes++;
 		}
 
-		// 13. Ambient Occlusion (SSAO + live AO Quality / Spread override)
-		bool aoForceOff = p.OverrideEngineQuality && p.AoQuality <= 0;
-		bool aoFromQuality = p.OverrideEngineQuality && p.AoQuality > 0;
-		if ( aoForceOff )
+		// 13. Ambient Occlusion (SSAO — manual toggle always wins over engine preset)
+		bool aoManualOn = p.OverrideAmbientOcclusion && p.AoIntensity > 0.001f;
+		bool aoSuppressMap = (p.OverrideAmbientOcclusion && p.AoIntensity <= 0.001f)
+			|| (!p.OverrideAmbientOcclusion && p.OverrideEngineQuality && p.AoQuality <= 0);
+		if ( aoSuppressMap )
 		{
 			for ( int i = 0; i < Snapshot.SceneAos.Count; i++ )
 			{
@@ -961,58 +956,15 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			_sceneAoForcedOff = false;
 		}
 
-		_ambientOcclusion.Enabled = !aoForceOff && ((p.OverrideAmbientOcclusion && p.AoIntensity > 0.001f) || aoFromQuality);
+		_ambientOcclusion.Enabled = aoManualOn;
 		if ( _ambientOcclusion.Enabled )
 		{
-			float qScale = aoFromQuality ? (p.AoQuality == 1 ? 0.45f : (p.AoQuality == 2 ? 0.75f : 1.0f)) : 1.0f;
-			float baseInt = p.OverrideAmbientOcclusion ? p.AoIntensity : 0.65f;
-			int baseRad = p.OverrideAmbientOcclusion ? p.AoRadius : 96;
-			float divSpread = aoFromQuality ? (1.0f + (p.AoResolutionDivisor.Clamp( 1, 8 ) - 1) * 0.12f) : 1.0f;
-			_ambientOcclusion.Intensity = (baseInt * qScale).Clamp( 0.01f, 2.0f );
-			_ambientOcclusion.Radius = ((int)(baseRad * divSpread)).Clamp( 1, 512 );
+			_ambientOcclusion.Intensity = p.AoIntensity.Clamp( 0.01f, 2.0f );
+			_ambientOcclusion.Radius = p.AoRadius.Clamp( 1, 512 );
 			_ambientOcclusion.FalloffRange = p.AoFalloffRange.Clamp( 0.01f, 1f );
 			_ambientOcclusion.ThinCompensation = p.AoThinCompensation.Clamp( 0f, 5f );
 			passes++;
 		}
-
-		// 13b. Screen Space Reflections (Live Enable/Disable — Breen-safe & isolated)
-		if ( !_ssrApiBlocked )
-		{
-			try
-			{
-				if ( p.OverrideEngineQuality )
-				{
-					bool ssrOn = p.SsrQuality != BgsSsrMode.Off;
-					for ( int i = 0; i < Snapshot.SceneSsrs.Count; i++ )
-					{
-						var ss = Snapshot.SceneSsrs[i];
-						if ( ss != null && ss.Target.IsValid() ) ss.Target.Enabled = ssrOn;
-					}
-					if ( _ssr.IsValid() )
-					{
-						_ssr.Enabled = ssrOn;
-						if ( ssrOn ) passes++;
-					}
-					_sceneSsrOverridden = true;
-				}
-				else
-				{
-					if ( _ssr.IsValid() ) _ssr.Enabled = false;
-					if ( _sceneSsrOverridden )
-					{
-						_sceneSsrOverridden = false;
-						Snapshot.RestoreSceneSsrs();
-					}
-				}
-			}
-			catch ( Exception ex )
-			{
-				_ssrApiBlocked = true;
-				_sceneSsrOverridden = false;
-				Log.Warning( $"[BGS] SSR control unavailable in Breen: {ex.Message}" );
-			}
-		}
-
 		// 14. Unified Modern Fog
 		_fog.Enabled = p.OverrideFog;
 		if ( _fog.Enabled )

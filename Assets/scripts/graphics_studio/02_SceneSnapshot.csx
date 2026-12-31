@@ -69,11 +69,6 @@ public sealed class BgsSceneAoSnapshot
 	public bool Enabled;
 }
 
-public sealed class BgsSceneSsrSnapshot
-{
-	public ScreenSpaceReflections Target;
-	public bool Enabled;
-}
 
 public sealed class BgsVolumetricFogSnapshot
 {
@@ -119,7 +114,6 @@ public sealed class BgsSceneSnapshot
 	public List<BgsEnvmapSnapshot> EnvmapProbes { get; set; } = new();
 	public List<BgsSceneBloomSnapshot> SceneBlooms { get; set; } = new List<BgsSceneBloomSnapshot>();
 	public List<BgsSceneAoSnapshot> SceneAos { get; set; } = new List<BgsSceneAoSnapshot>();
-	public List<BgsSceneSsrSnapshot> SceneSsrs { get; set; } = new List<BgsSceneSsrSnapshot>();
 	public List<BgsVolumetricFogSnapshot> VolumetricFogs { get; set; } = new();
 	public List<BgsVolumetricControllerSnapshot> VolumetricControllers { get; set; } = new();
 	public BgsCameraSnapshot Camera { get; set; }
@@ -220,7 +214,7 @@ public sealed class BgsSceneSnapshot
 		if ( DirectionalLights.Count != _lastLoggedDirCount )
 		{
 			_lastLoggedDirCount = DirectionalLights.Count;
-			Log.Info( $"[BGS] Scene lights synced: DirectionalLights={DirectionalLights.Count}, AmbientLights={AmbientLights.Count}, SkyBoxes={SkyBoxes.Count}" );
+			Log.Info( $"[BGS] Scene synced: Sun={DirectionalLights.Count}, Local={LocalLights.Count}, Ambient={AmbientLights.Count}, Sky={SkyBoxes.Count}, DDGI={IndirectVolumes.Count}, Probes={EnvmapProbes.Count}, VolFog={VolumetricFogs.Count}" );
 		}
 	}
 
@@ -526,7 +520,6 @@ public sealed class BgsSceneSnapshot
 		{
 			SceneBlooms.Clear();
 			SceneAos.Clear();
-			SceneSsrs.Clear();
 		}
 
 		for ( int i = SceneBlooms.Count - 1; i >= 0; i-- )
@@ -555,18 +548,6 @@ public sealed class BgsSceneSnapshot
 			if ( !exists ) SceneAos.Add( new BgsSceneAoSnapshot { Target = ao, Enabled = ao.Enabled } );
 		}
 
-		for ( int i = SceneSsrs.Count - 1; i >= 0; i-- )
-		{
-			var s = SceneSsrs[i];
-			if ( s == null || !s.Target.IsValid() || (excludeRoot != null && s.Target.GameObject == excludeRoot) ) SceneSsrs.RemoveAt( i );
-		}
-		foreach ( var ssr in scene.GetAllComponents<ScreenSpaceReflections>() )
-		{
-			if ( !ssr.IsValid() || (excludeRoot != null && ssr.GameObject == excludeRoot) ) continue;
-			bool exists = false;
-			for ( int i = 0; i < SceneSsrs.Count; i++ ) { if ( SceneSsrs[i].Target == ssr ) { exists = true; break; } }
-			if ( !exists ) SceneSsrs.Add( new BgsSceneSsrSnapshot { Target = ssr, Enabled = ssr.Enabled } );
-		}
 	}
 
 	public void RestoreSceneBlooms()
@@ -587,17 +568,6 @@ public sealed class BgsSceneSnapshot
 		}
 	}
 
-	public void RestoreSceneSsrs()
-	{
-		for ( int i = 0; i < SceneSsrs.Count; i++ )
-		{
-			var s = SceneSsrs[i];
-			if ( s != null && s.Target.IsValid() )
-			{
-				s.Target.Enabled = s.Enabled;
-			}
-		}
-	}
 
 	public void RestoreEnvmapProbes()
 	{
@@ -658,7 +628,6 @@ public sealed class BgsSceneSnapshot
 		RestoreEnvmapProbes();
 		RestoreSceneBlooms();
 		RestoreSceneAos();
-		RestoreSceneSsrs();
 		RestoreVolumetricFog();
 		RestoreCamera();
 		RestoreConVars();

@@ -416,17 +416,17 @@ public sealed class BgsGraphicsStudioPanel : Panel
 			case BgsUiSection.LightingSky:
 				_lightingSheet = new BgsLightingSkySheet();
 				_lightingSheet.LoadFrom( studio.ActiveProfile );
-				BuildSheetSection( _contentHost, _lightingSheet, T( "Sun, Time of Day, Skybox, DDGI & Probes", "الشمس، الوقت، السماء، و DDGI" ) );
+				BuildSheetSection( _contentHost, _lightingSheet, T( "Sun, Time of Day, Skybox, DDGI & Probes", "الشمس، الوقت، السماء، و DDGI" ) + $"  [Sun:{studio.Snapshot.DirectionalLights.Count} • DDGI:{studio.Snapshot.IndirectVolumes.Count} • Probes:{studio.Snapshot.EnvmapProbes.Count}]" );
 				break;
 			case BgsUiSection.AtmosphereFog:
 				_fogSheet = new BgsAtmosphereFogSheet();
 				_fogSheet.LoadFrom( studio.ActiveProfile );
-				BuildSheetSection( _contentHost, _fogSheet, T( "Unified Fog, Sun Scattering & Volumetric Fog", "الضباب الموحد، تشتيت الشمس، والضباب الحجمي" ) );
+				BuildSheetSection( _contentHost, _fogSheet, T( "Unified Fog, Sun Scattering & Volumetric Fog", "الضباب الموحد، تشتيت الشمس، والضباب الحجمي" ) + $"  [VolFog:{studio.Snapshot.VolumetricFogs.Count}]" );
 				break;
 			case BgsUiSection.ShadowsQuality:
 				_qualitySheet = new BgsShadowsQualitySheet();
 				_qualitySheet.LoadFrom( studio.ActiveProfile );
-				BuildSheetSection( _contentHost, _qualitySheet, T( "Borealis Shadows, SSR, SSAO & LOD Quality", "جودة ظلال Borealis، الانعكاسات، و LOD" ) );
+				BuildSheetSection( _contentHost, _qualitySheet, T( "Shadows, Ambient Occlusion & Live Quality", "الظلال، الإطباق المحيطي (AO)، والجودة الحية" ) + $"  [Sun:{studio.Snapshot.DirectionalLights.Count} • Local:{studio.Snapshot.LocalLights.Count} • Probes:{studio.Snapshot.EnvmapProbes.Count}]" );
 				break;
 			case BgsUiSection.CustomShaders:
 				_shadersSheet = new BgsCustomShadersSheet();
@@ -1193,9 +1193,9 @@ public sealed class BgsLightingSkySheet
 		if ( BgsSheetSync.FloatChanged( p.SunTemperatureK, SunTemperatureK ) ) { p.SunTemperatureK = SunTemperatureK; changed = true; }
 		if ( BgsSheetSync.ColorChanged( p.SunColor, SunColor ) ) { p.SunColor = BgsColorData.FromColor( SunColor ); changed = true; }
 		if ( BgsSheetSync.ColorChanged( p.SunSkyColor, SunSkyColor ) ) { p.SunSkyColor = BgsColorData.FromColor( SunSkyColor ); changed = true; }
-		if ( p.SunShadows != SunShadows ) { p.SunShadows = SunShadows; changed = true; }
-		if ( p.SunContactShadows != SunContactShadows ) { p.SunContactShadows = SunContactShadows; changed = true; }
-		if ( p.SunShadowCascades != SunShadowCascades ) { p.SunShadowCascades = SunShadowCascades; changed = true; }
+		if ( p.SunShadows != SunShadows ) { p.SunShadows = SunShadows; p.CsmEnabled = SunShadows; changed = true; }
+		if ( p.SunContactShadows != SunContactShadows ) { p.SunContactShadows = SunContactShadows; p.ContactShadowsEnabled = SunContactShadows; changed = true; }
+		if ( p.SunShadowCascades != SunShadowCascades ) { p.SunShadowCascades = SunShadowCascades; p.CsmMaxCascades = SunShadowCascades; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunShadowHardness, SunShadowHardness ) ) { p.SunShadowHardness = SunShadowHardness; changed = true; }
 
 		if ( p.OverrideAmbientAndSky != OverrideAmbientAndSky ) { p.OverrideAmbientAndSky = OverrideAmbientAndSky; changed = true; }
@@ -1337,10 +1337,10 @@ public sealed class BgsAtmosphereFogSheet
 
 public sealed class BgsShadowsQualitySheet
 {
-	[Property, ToggleGroup( nameof( OverrideAmbientOcclusion ), Label = "Ambient Occlusion (SSAO)" )]
+	[Property, ToggleGroup( nameof( OverrideAmbientOcclusion ), Label = "Ambient Occlusion (SSAO — Live)" )]
 	public bool OverrideAmbientOcclusion { get; set; }
 
-	[Property, Group( nameof( OverrideAmbientOcclusion ) ), Title( "AO Intensity" ), Range( 0f, 1f ), Step( 0.01f )]
+	[Property, Group( nameof( OverrideAmbientOcclusion ) ), Title( "AO Intensity (0 = Disable Map AO)" ), Range( 0f, 2f ), Step( 0.02f )]
 	public float AoIntensity { get; set; }
 
 	[Property, Group( nameof( OverrideAmbientOcclusion ) ), Title( "AO Radius" ), Range( 8, 512 )]
@@ -1352,38 +1352,20 @@ public sealed class BgsShadowsQualitySheet
 	[Property, Group( nameof( OverrideAmbientOcclusion ) ), Title( "Thin Compensation" ), Range( 0f, 5f ), Step( 0.1f )]
 	public float AoThinCompensation { get; set; }
 
-	[Property, ToggleGroup( nameof( OverrideEngineQuality ), Label = "Shadows, Reflections & Quality (Live + Console)" )]
+	[Property, ToggleGroup( nameof( OverrideEngineQuality ), Label = "Shadows & Performance (Live)" )]
 	public bool OverrideEngineQuality { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Shadow Quality Preset (0=Off .. 4=Ultra)" ), Range( 0, 4 )]
 	public int ShadowQualityLevel { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadow Cascades" ), Range( 1, 4 )]
-	public int CsmMaxCascades { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Cascade Resolution [Console ~]" ), Range( 512, 4096 ), Step( 256 )]
-	public int CsmMaxResolution { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Local Shadow Resolution [Console ~]" ), Range( 256, 2048 ), Step( 256 )]
-	public int ShadowMaxResolution { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadow Distance [Console ~]" ), Range( 1000f, 40000f ), Step( 500f )]
-	public float CsmDistance { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Contact Shadows" )]
-	public bool ContactShadowsEnabled { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Foliage Shadows [Console ~]" )]
-	public bool FoliageShadowsEnabled { get; set; }
-
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadows (CSM)" )]
 	public bool CsmEnabled { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Local Light Shadows" )]
-	public bool LocalShadowsEnabled { get; set; }
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadow Cascades (capped by Video Settings)" ), Range( 1, 4 )]
+	public int CsmMaxCascades { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Max Shadow Lights" ), Range( 0, 256 )]
-	public int MaxShadowLights { get; set; }
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Contact Shadows" )]
+	public bool ContactShadowsEnabled { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Near Shadow Focus (Cascade Split)" ), Range( 0f, 1f ), Step( 0.02f )]
 	public float ShadowCascadeSplitRatio { get; set; }
@@ -1394,25 +1376,13 @@ public sealed class BgsShadowsQualitySheet
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Realtime Static Map Shadows" )]
 	public bool IncludeStaticShadowCasters { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "SSR Reflections (Off / Low / Med / High)" )]
-	public BgsSsrMode SsrQuality { get; set; }
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Local Light Shadows" )]
+	public bool LocalShadowsEnabled { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "AO Quality (0=Off .. 3=High)" ), Range( 0, 3 )]
-	public int AoQuality { get; set; }
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Max Local Shadow Lights" ), Range( 0, 256 )]
+	public int MaxShadowLights { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "AO Spread / Softness (1..8)" ), Range( 1, 8 )]
-	public int AoResolutionDivisor { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "LOD Distance Scale [Console ~]" ), Range( 0.25f, 3f ), Step( 0.05f )]
-	public float LodScale { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Small Object Cull (%) [Console ~]" ), Range( 0f, 3f ), Step( 0.05f )]
-	public float SizeCullPercent { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Glass Refraction Blur [Console ~]" )]
-	public bool RefractionBlur { get; set; }
-
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Simple Envmaps (Disable Probes / Max FPS)" )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Disable Envmap Probes (Max FPS)" )]
 	public bool SimpleEnvMaps { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Global Bloom (Scene + Studio)" )]
@@ -1428,24 +1398,14 @@ public sealed class BgsShadowsQualitySheet
 		AoThinCompensation = p.AoThinCompensation;
 		OverrideEngineQuality = p.OverrideEngineQuality;
 		ShadowQualityLevel = p.ShadowQualityLevel;
-		CsmMaxCascades = p.CsmMaxCascades;
-		CsmMaxResolution = p.CsmMaxResolution;
-		ShadowMaxResolution = p.ShadowMaxResolution;
-		CsmDistance = p.CsmDistance;
-		ContactShadowsEnabled = p.ContactShadowsEnabled;
-		FoliageShadowsEnabled = p.FoliageShadowsEnabled;
 		CsmEnabled = p.CsmEnabled;
-		LocalShadowsEnabled = p.LocalShadowsEnabled;
-		MaxShadowLights = p.MaxShadowLights;
+		CsmMaxCascades = p.CsmMaxCascades;
+		ContactShadowsEnabled = p.ContactShadowsEnabled;
 		ShadowCascadeSplitRatio = p.ShadowCascadeSplitRatio;
 		ShadowBias = p.ShadowBias;
 		IncludeStaticShadowCasters = p.IncludeStaticShadowCasters;
-		SsrQuality = p.SsrQuality;
-		AoQuality = p.AoQuality;
-		AoResolutionDivisor = p.AoResolutionDivisor;
-		LodScale = p.LodScale;
-		SizeCullPercent = p.SizeCullPercent;
-		RefractionBlur = p.RefractionBlur;
+		LocalShadowsEnabled = p.LocalShadowsEnabled;
+		MaxShadowLights = p.MaxShadowLights;
 		SimpleEnvMaps = p.SimpleEnvMaps;
 		GlobalBloomEnabled = p.GlobalBloomEnabled;
 	}
@@ -1463,24 +1423,14 @@ public sealed class BgsShadowsQualitySheet
 
 		if ( p.OverrideEngineQuality != OverrideEngineQuality ) { p.OverrideEngineQuality = OverrideEngineQuality; changed = true; }
 		if ( p.ShadowQualityLevel != ShadowQualityLevel ) { p.ShadowQualityLevel = ShadowQualityLevel; changed = true; }
-		if ( p.CsmMaxCascades != CsmMaxCascades ) { p.CsmMaxCascades = CsmMaxCascades; changed = true; }
-		if ( p.CsmMaxResolution != CsmMaxResolution ) { p.CsmMaxResolution = CsmMaxResolution; changed = true; }
-		if ( p.ShadowMaxResolution != ShadowMaxResolution ) { p.ShadowMaxResolution = ShadowMaxResolution; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.CsmDistance, CsmDistance ) ) { p.CsmDistance = CsmDistance; changed = true; }
-		if ( p.ContactShadowsEnabled != ContactShadowsEnabled ) { p.ContactShadowsEnabled = ContactShadowsEnabled; changed = true; }
-		if ( p.FoliageShadowsEnabled != FoliageShadowsEnabled ) { p.FoliageShadowsEnabled = FoliageShadowsEnabled; changed = true; }
-		if ( p.CsmEnabled != CsmEnabled ) { p.CsmEnabled = CsmEnabled; changed = true; }
-		if ( p.LocalShadowsEnabled != LocalShadowsEnabled ) { p.LocalShadowsEnabled = LocalShadowsEnabled; changed = true; }
-		if ( p.MaxShadowLights != MaxShadowLights ) { p.MaxShadowLights = MaxShadowLights; changed = true; }
+		if ( p.CsmEnabled != CsmEnabled ) { p.CsmEnabled = CsmEnabled; p.SunShadows = CsmEnabled; changed = true; }
+		if ( p.CsmMaxCascades != CsmMaxCascades ) { p.CsmMaxCascades = CsmMaxCascades; p.SunShadowCascades = CsmMaxCascades; changed = true; }
+		if ( p.ContactShadowsEnabled != ContactShadowsEnabled ) { p.ContactShadowsEnabled = ContactShadowsEnabled; p.SunContactShadows = ContactShadowsEnabled; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.ShadowCascadeSplitRatio, ShadowCascadeSplitRatio ) ) { p.ShadowCascadeSplitRatio = ShadowCascadeSplitRatio; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.ShadowBias, ShadowBias ) ) { p.ShadowBias = ShadowBias; changed = true; }
 		if ( p.IncludeStaticShadowCasters != IncludeStaticShadowCasters ) { p.IncludeStaticShadowCasters = IncludeStaticShadowCasters; changed = true; }
-		if ( p.SsrQuality != SsrQuality ) { p.SsrQuality = SsrQuality; changed = true; }
-		if ( p.AoQuality != AoQuality ) { p.AoQuality = AoQuality; changed = true; }
-		if ( p.AoResolutionDivisor != AoResolutionDivisor ) { p.AoResolutionDivisor = AoResolutionDivisor; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.LodScale, LodScale ) ) { p.LodScale = LodScale; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.SizeCullPercent, SizeCullPercent ) ) { p.SizeCullPercent = SizeCullPercent; changed = true; }
-		if ( p.RefractionBlur != RefractionBlur ) { p.RefractionBlur = RefractionBlur; changed = true; }
+		if ( p.LocalShadowsEnabled != LocalShadowsEnabled ) { p.LocalShadowsEnabled = LocalShadowsEnabled; changed = true; }
+		if ( p.MaxShadowLights != MaxShadowLights ) { p.MaxShadowLights = MaxShadowLights; changed = true; }
 		if ( p.SimpleEnvMaps != SimpleEnvMaps ) { p.SimpleEnvMaps = SimpleEnvMaps; changed = true; }
 		if ( p.GlobalBloomEnabled != GlobalBloomEnabled ) { p.GlobalBloomEnabled = GlobalBloomEnabled; changed = true; }
 

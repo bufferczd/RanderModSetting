@@ -104,6 +104,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 	private bool _sceneBloomForcedOff;
 	private bool _sceneAoForcedOff;
 	private bool _sceneSsrOverridden;
+	private bool _ssrApiBlocked;
 
 	private BgsCinematicEffect _cinematicEffect;
 	private BgsStylizedEffect _stylizedEffect;
@@ -974,36 +975,41 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			passes++;
 		}
 
-		// 13b. Screen Space Reflections (Live Component Control)
-		if ( p.OverrideEngineQuality )
+		// 13b. Screen Space Reflections (Live Enable/Disable — Breen-safe & isolated)
+		if ( !_ssrApiBlocked )
 		{
-			bool ssrOn = p.SsrQuality != BgsSsrMode.Off;
-			float ssrCutoff = p.SsrQuality == BgsSsrMode.Sixteenth ? 0.20f : (p.SsrQuality == BgsSsrMode.Quarter ? 0.50f : 0.85f);
-			for ( int i = 0; i < Snapshot.SceneSsrs.Count; i++ )
+			try
 			{
-				var ss = Snapshot.SceneSsrs[i];
-				if ( ss == null || !ss.Target.IsValid() ) continue;
-				ss.Target.Enabled = ssrOn;
-				if ( ssrOn ) ss.Target.RoughnessCutoff = ssrCutoff;
-			}
-			if ( _ssr.IsValid() )
-			{
-				_ssr.Enabled = ssrOn;
-				if ( ssrOn )
+				if ( p.OverrideEngineQuality )
 				{
-					_ssr.RoughnessCutoff = ssrCutoff;
-					passes++;
+					bool ssrOn = p.SsrQuality != BgsSsrMode.Off;
+					for ( int i = 0; i < Snapshot.SceneSsrs.Count; i++ )
+					{
+						var ss = Snapshot.SceneSsrs[i];
+						if ( ss != null && ss.Target.IsValid() ) ss.Target.Enabled = ssrOn;
+					}
+					if ( _ssr.IsValid() )
+					{
+						_ssr.Enabled = ssrOn;
+						if ( ssrOn ) passes++;
+					}
+					_sceneSsrOverridden = true;
+				}
+				else
+				{
+					if ( _ssr.IsValid() ) _ssr.Enabled = false;
+					if ( _sceneSsrOverridden )
+					{
+						_sceneSsrOverridden = false;
+						Snapshot.RestoreSceneSsrs();
+					}
 				}
 			}
-			_sceneSsrOverridden = true;
-		}
-		else
-		{
-			if ( _ssr.IsValid() ) _ssr.Enabled = false;
-			if ( _sceneSsrOverridden )
+			catch ( Exception ex )
 			{
-				Snapshot.RestoreSceneSsrs();
+				_ssrApiBlocked = true;
 				_sceneSsrOverridden = false;
+				Log.Warning( $"[BGS] SSR control unavailable in Breen: {ex.Message}" );
 			}
 		}
 

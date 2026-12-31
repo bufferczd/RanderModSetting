@@ -73,7 +73,6 @@ public sealed class BgsSceneSsrSnapshot
 {
 	public ScreenSpaceReflections Target;
 	public bool Enabled;
-	public float RoughnessCutoff;
 }
 
 public sealed class BgsVolumetricFogSnapshot
@@ -566,7 +565,7 @@ public sealed class BgsSceneSnapshot
 			if ( !ssr.IsValid() || (excludeRoot != null && ssr.GameObject == excludeRoot) ) continue;
 			bool exists = false;
 			for ( int i = 0; i < SceneSsrs.Count; i++ ) { if ( SceneSsrs[i].Target == ssr ) { exists = true; break; } }
-			if ( !exists ) SceneSsrs.Add( new BgsSceneSsrSnapshot { Target = ssr, Enabled = ssr.Enabled, RoughnessCutoff = ssr.RoughnessCutoff } );
+			if ( !exists ) SceneSsrs.Add( new BgsSceneSsrSnapshot { Target = ssr, Enabled = ssr.Enabled } );
 		}
 	}
 
@@ -596,7 +595,6 @@ public sealed class BgsSceneSnapshot
 			if ( s != null && s.Target.IsValid() )
 			{
 				s.Target.Enabled = s.Enabled;
-				s.Target.RoughnessCutoff = s.RoughnessCutoff;
 			}
 		}
 	}

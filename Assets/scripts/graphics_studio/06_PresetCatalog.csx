@@ -184,6 +184,7 @@ public static class BgsPresetCatalog
 			OverrideFog = true,
 			FogEnabled = false,
 			OverrideCamera = true,
+			OverrideClipPlanes = true,
 			ZNear = 8f,
 			ZFar = 9000f,
 			EnablePostProcessing = false,

@@ -92,6 +92,7 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	private string _searchQuery = "";
 	private int _lastRevision = -1;
 	private bool _built;
+	private bool _lastBuiltArabic;
 
 	private Panel _navRail;
 	private Panel _quickBar;
@@ -99,7 +100,7 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	private Panel _cardsHost;
 	private TextEntry _searchEntry;
 	private Label _activeBadge;
-	private Button _splitBtn;
+	private Button _lockLightBtn;
 	private Button _abBtn;
 	private Button _hudBtn;
 	private Button _langBtn;
@@ -158,7 +159,9 @@ public sealed class BgsGraphicsStudioPanel : Panel
 		var studio = GetStudio();
 		if ( studio == null ) return;
 
-		SetClass( "rtl", studio.IsArabicUi() );
+		bool isAr = studio.IsArabicUi();
+		SetClass( "rtl", isAr );
+		if ( _built && _lastBuiltArabic != isAr ) _built = false;
 
 		if ( !_built )
 		{
@@ -229,6 +232,8 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	private void BuildChrome()
 	{
 		DeleteChildren( true );
+		var stInit = GetStudio();
+		_lastBuiltArabic = stInit != null && stInit.IsArabicUi();
 
 		// Header + Quick Bar
 		var header = AddChild<Panel>( "bgs-header" );
@@ -269,14 +274,15 @@ public sealed class BgsGraphicsStudioPanel : Panel
 		resetBtn.AddClass( "bgs-qbtn" );
 		resetBtn.AddClass( "danger" );
 
-		_splitBtn = _quickBar.AddChild( new Button( T( "Split", "مقارنة" ), "compare", () =>
+		_lockLightBtn = _quickBar.AddChild( new Button( T( "Lock Light", "قفل الإضاءة" ), "lock", () =>
 		{
 			var s = GetStudio();
 			if ( s == null ) return;
-			s.SplitCompareEnabled = !s.SplitCompareEnabled;
+			s.Config.LockMapLighting = !s.Config.LockMapLighting;
+			BgsPresetStorage.SaveConfig( s.Config );
 			s.MarkDirty();
 		} ) );
-		_splitBtn.AddClass( "bgs-qbtn" );
+		_lockLightBtn.AddClass( "bgs-qbtn" );
 
 		_abBtn = _quickBar.AddChild( new Button( T( "A/B Orig", "أصل/معدّل" ), "visibility", () =>
 		{
@@ -347,10 +353,10 @@ public sealed class BgsGraphicsStudioPanel : Panel
 		if ( _activeBadge.IsValid() )
 			_activeBadge.Text = $"{activeName}  •  {s.AvgFps:0} FPS ({s.CurrentFrameMs:0.0} ms)";
 
-		if ( _splitBtn != null ) _splitBtn.SetClass( "active", s.SplitCompareEnabled );
+		if ( _lockLightBtn != null ) _lockLightBtn.SetClass( "active", s.Config.LockMapLighting );
 		if ( _abBtn != null ) _abBtn.SetClass( "active", s.PreviewOriginalMap );
 		if ( _hudBtn != null ) _hudBtn.SetClass( "active", s.Config.ShowPerformanceHud );
-		if ( _splitBar != null ) _splitBar.SetClass( "hidden", !s.SplitCompareEnabled );
+		if ( _splitBar != null ) _splitBar.SetClass( "hidden", true );
 
 		if ( _splitPctLabel.IsValid() )
 			_splitPctLabel.Text = $"{(int)MathF.Round( s.SplitPosition * 100f )}%";
@@ -376,6 +382,8 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	{
 		var btn = _navRail.AddChild( new Button( label, icon, () =>
 		{
+			var st = GetStudio();
+			if ( st != null ) st.EndHoverPreview();
 			_section = sec;
 			RebuildNav();
 			RebuildSection();
@@ -507,6 +515,8 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	{
 		var btn = parent.AddChild( new Button( label, null, () =>
 		{
+			var st = GetStudio();
+			if ( st != null ) st.EndHoverPreview();
 			_categoryFilter = key;
 			RebuildSection();
 		} ) );
@@ -1221,6 +1231,9 @@ public sealed class BgsAtmosphereFogSheet
 	[Property, Group( nameof( OverrideFog ) ), Title( "Start Distance" ), Range( 0f, 5000f ), Step( 10f ) ]
 	public float FogStartDistance { get; set; }
 
+	[Property, Group( nameof( OverrideFog ) ), Title( "End Distance (Linear Mode)" ), Range( 100f, 40000f ), Step( 100f ) ]
+	public float FogEndDistance { get; set; }
+
 	[Property, Group( nameof( OverrideFog ) ), Title( "Attenuation Distance" ), Range( 100f, 20000f ), Step( 50f ) ]
 	public float FogAttenuationDistance { get; set; }
 
@@ -1273,6 +1286,7 @@ public sealed class BgsAtmosphereFogSheet
 		FogEnabled = p.FogEnabled;
 		FogDistanceMode = p.FogDistanceMode;
 		FogStartDistance = p.FogStartDistance;
+		FogEndDistance = p.FogEndDistance;
 		FogAttenuationDistance = p.FogAttenuationDistance;
 		FogMaximumOpacity = p.FogMaximumOpacity;
 		FogColorSource = p.FogColorSource;
@@ -1299,6 +1313,7 @@ public sealed class BgsAtmosphereFogSheet
 		if ( p.FogEnabled != FogEnabled ) { p.FogEnabled = FogEnabled; changed = true; }
 		if ( p.FogDistanceMode != FogDistanceMode ) { p.FogDistanceMode = FogDistanceMode; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.FogStartDistance, FogStartDistance ) ) { p.FogStartDistance = FogStartDistance; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.FogEndDistance, FogEndDistance ) ) { p.FogEndDistance = FogEndDistance; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.FogAttenuationDistance, FogAttenuationDistance ) ) { p.FogAttenuationDistance = FogAttenuationDistance; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.FogMaximumOpacity, FogMaximumOpacity ) ) { p.FogMaximumOpacity = FogMaximumOpacity; changed = true; }
 		if ( p.FogColorSource != FogColorSource ) { p.FogColorSource = FogColorSource; changed = true; }
@@ -1337,28 +1352,28 @@ public sealed class BgsShadowsQualitySheet
 	[Property, Group( nameof( OverrideAmbientOcclusion ) ), Title( "Thin Compensation" ), Range( 0f, 5f ), Step( 0.1f )]
 	public float AoThinCompensation { get; set; }
 
-	[Property, ToggleGroup( nameof( OverrideEngineQuality ), Label = "Borealis Engine Quality (Tier-2 ConVars)" )]
+	[Property, ToggleGroup( nameof( OverrideEngineQuality ), Label = "Shadows, Reflections & Quality (Live + Console)" )]
 	public bool OverrideEngineQuality { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Shadow Filter (0-3, 4=Penumbra)" ), Range( 0, 4 )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Shadow Quality Preset (0=Off .. 4=Ultra)" ), Range( 0, 4 )]
 	public int ShadowQualityLevel { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadow Cascades" ), Range( 1, 4 )]
 	public int CsmMaxCascades { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Cascade Resolution" ), Range( 512, 4096 ), Step( 256 )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Cascade Resolution [Console ~]" ), Range( 512, 4096 ), Step( 256 )]
 	public int CsmMaxResolution { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Local Shadow Resolution" ), Range( 256, 2048 ), Step( 256 )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Local Shadow Resolution [Console ~]" ), Range( 256, 2048 ), Step( 256 )]
 	public int ShadowMaxResolution { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadow Distance" ), Range( 1000f, 40000f ), Step( 500f )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadow Distance [Console ~]" ), Range( 1000f, 40000f ), Step( 500f )]
 	public float CsmDistance { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Contact Shadows" )]
 	public bool ContactShadowsEnabled { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Foliage Shadows" )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Foliage Shadows [Console ~]" )]
 	public bool FoliageShadowsEnabled { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Sun Shadows (CSM)" )]
@@ -1379,28 +1394,28 @@ public sealed class BgsShadowsQualitySheet
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Realtime Static Map Shadows" )]
 	public bool IncludeStaticShadowCasters { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "SSR Resolution (FullRes = Ultra)" )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "SSR Reflections (Off / Low / Med / High)" )]
 	public BgsSsrMode SsrQuality { get; set; }
 
 	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "AO Quality (0=Off .. 3=High)" ), Range( 0, 3 )]
 	public int AoQuality { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "AO Resolution Divisor (1=Full)" ), Range( 1, 8 )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "AO Spread / Softness (1..8)" ), Range( 1, 8 )]
 	public int AoResolutionDivisor { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "LOD Distance Scale" ), Range( 0.25f, 3f ), Step( 0.05f )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "LOD Distance Scale [Console ~]" ), Range( 0.25f, 3f ), Step( 0.05f )]
 	public float LodScale { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Small Object Cull (%)" ), Range( 0f, 3f ), Step( 0.05f )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Small Object Cull (%) [Console ~]" ), Range( 0f, 3f ), Step( 0.05f )]
 	public float SizeCullPercent { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Glass Refraction Blur" )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Glass Refraction Blur [Console ~]" )]
 	public bool RefractionBlur { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Simple Envmaps (Max FPS)" )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Simple Envmaps (Disable Probes / Max FPS)" )]
 	public bool SimpleEnvMaps { get; set; }
 
-	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Global Bloom ConVar" )]
+	[Property, Group( nameof( OverrideEngineQuality ) ), Title( "Global Bloom (Scene + Studio)" )]
 	public bool GlobalBloomEnabled { get; set; }
 
 	public void LoadFrom( BgsGraphicsProfile p )
@@ -1644,6 +1659,9 @@ public sealed class BgsCameraDebugSheet
 	[Property, Group( nameof( OverrideCamera ) ), Title( "Field of View (FOV)" ), Range( 40f, 135f ), Step( 1f ) ]
 	public float FieldOfView { get; set; }
 
+	[Property, Group( nameof( OverrideCamera ) ), Title( "Override Clip Planes (ZNear/ZFar)" )]
+	public bool OverrideClipPlanes { get; set; }
+
 	[Property, Group( nameof( OverrideCamera ) ), Title( "Near Clip (ZNear)" ), Range( 1f, 64f ), Step( 1f )]
 	public float ZNear { get; set; }
 
@@ -1653,8 +1671,6 @@ public sealed class BgsCameraDebugSheet
 	[Property, Group( nameof( OverrideCamera ) ), Title( "Enable Post-Processing" )]
 	public bool EnablePostProcessing { get; set; }
 
-	[Property, Group( nameof( OverrideCamera ) ), Title( "Enable Post-Process Volumes" )]
-	public bool EnablePostProcessVolumes { get; set; }
 
 	[Property, Group( nameof( OverrideCamera ) ), Title( "Disable Camera Anti-Aliasing" )]
 	public bool DisableAntiAliasing { get; set; }
@@ -1668,10 +1684,10 @@ public sealed class BgsCameraDebugSheet
 	[Hide]
 	public bool DebugAllowed { get; set; }
 
-	[Property, Group( "Borealis Renderer Inspector" ), Title( "Debug Visualization Mode" ) ]
+	[Property, Group( "Borealis Renderer Inspector" ), Title( "Debug Visualization Mode (Solo / sv_cheats)" ) ]
 	public SceneCameraDebugMode DebugMode { get; set; }
 
-	[Property, Group( "Borealis Renderer Inspector" ), Title( "Wireframe View" ) ]
+	[Property, Group( "Borealis Renderer Inspector" ), Title( "Wireframe View (Solo / sv_cheats)" ) ]
 	public bool WireframeMode { get; set; }
 
 	[Property, Group( "Borealis Renderer Inspector" ), Title( "Performance Telemetry HUD" )]
@@ -1683,10 +1699,10 @@ public sealed class BgsCameraDebugSheet
 		OverrideCamera = p.OverrideCamera;
 		OverrideFov = p.OverrideFov;
 		FieldOfView = p.FieldOfView;
+		OverrideClipPlanes = p.OverrideClipPlanes;
 		ZNear = p.ZNear;
 		ZFar = p.ZFar;
 		EnablePostProcessing = p.EnablePostProcessing;
-		EnablePostProcessVolumes = p.EnablePostProcessVolumes;
 		DisableAntiAliasing = p.DisableAntiAliasing;
 		OverrideBackgroundColor = p.OverrideBackgroundColor;
 		CameraBackgroundColor = p.CameraBackgroundColor.ToColor();
@@ -1704,10 +1720,10 @@ public sealed class BgsCameraDebugSheet
 		if ( p.OverrideCamera != OverrideCamera ) { p.OverrideCamera = OverrideCamera; changed = true; }
 		if ( p.OverrideFov != OverrideFov ) { p.OverrideFov = OverrideFov; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.FieldOfView, FieldOfView ) ) { p.FieldOfView = FieldOfView; changed = true; }
+		if ( p.OverrideClipPlanes != OverrideClipPlanes ) { p.OverrideClipPlanes = OverrideClipPlanes; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.ZNear, ZNear ) ) { p.ZNear = ZNear; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.ZFar, ZFar ) ) { p.ZFar = ZFar; changed = true; }
 		if ( p.EnablePostProcessing != EnablePostProcessing ) { p.EnablePostProcessing = EnablePostProcessing; changed = true; }
-		if ( p.EnablePostProcessVolumes != EnablePostProcessVolumes ) { p.EnablePostProcessVolumes = EnablePostProcessVolumes; changed = true; }
 		if ( p.DisableAntiAliasing != DisableAntiAliasing ) { p.DisableAntiAliasing = DisableAntiAliasing; changed = true; }
 		if ( p.OverrideBackgroundColor != OverrideBackgroundColor ) { p.OverrideBackgroundColor = OverrideBackgroundColor; changed = true; }
 		if ( BgsSheetSync.ColorChanged( p.CameraBackgroundColor, CameraBackgroundColor ) ) { p.CameraBackgroundColor = BgsColorData.FromColor( CameraBackgroundColor ); changed = true; }

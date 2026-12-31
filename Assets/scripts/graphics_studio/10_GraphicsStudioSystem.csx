@@ -23,6 +23,7 @@ public static class Bgs
 		var s = BgsGraphicsStudioSystem.GetCurrent();
 		if ( s == null ) return;
 		s.FloatingWindowOpen = false;
+		s.EndHoverPreview();
 		s.MarkDirty();
 	}
 
@@ -31,6 +32,7 @@ public static class Bgs
 		var s = BgsGraphicsStudioSystem.GetCurrent();
 		if ( s == null ) return;
 		s.FloatingWindowOpen = !s.FloatingWindowOpen;
+		if ( !s.FloatingWindowOpen ) s.EndHoverPreview();
 		s.MarkDirty();
 	}
 
@@ -95,7 +97,13 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 	private Blur _blur;
 	private Pixelate _pixelate;
 	private AmbientOcclusion _ambientOcclusion;
+	private ScreenSpaceReflections _ssr;
 	private Fog _fog;
+	private BgsPerformanceHudComponent _hudOverlay;
+	private bool _isDuplicate;
+	private bool _sceneBloomForcedOff;
+	private bool _sceneAoForcedOff;
+	private bool _sceneSsrOverridden;
 
 	private BgsCinematicEffect _cinematicEffect;
 	private BgsStylizedEffect _stylizedEffect;
@@ -123,6 +131,12 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	public BgsGraphicsStudioSystem( Scene scene ) : base( scene )
 	{
+		if ( scene != null && !scene.IsEditor && _current[0] != null && _current[0].Scene == scene && _current[0] != this )
+		{
+			_isDuplicate = true;
+			return;
+		}
+
 		Config = BgsPresetStorage.LoadConfig();
 		BuiltInPresets = BgsPresetCatalog.BuildBuiltInPresets();
 		UserPresets = BgsPresetStorage.LoadUserPresets();
@@ -192,36 +206,194 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		return false;
 	}
 
+	private static readonly Dictionary<string, string> _phrasesEn = BuildPhrasesEn();
+	private static readonly Dictionary<string, string> _phrasesAr = BuildPhrasesAr();
+
+	private static Dictionary<string, string> BuildPhrasesEn()
+	{
+		var d = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
+		d["bgs.tab.title"] = "Graphics";
+		d["bgs.title"] = "Borealis Graphics Studio";
+		d["bgs.subtitle"] = "Full Rendering Control & Presets";
+		d["bgs.utility.title"] = "Graphics Studio";
+		d["bgs.utility.group"] = "Graphics";
+		d["bgs.menubar.title"] = "Graphics";
+		d["bgs.menubar.reset"] = "Restore Map Defaults";
+		d["bgs.menubar.split"] = "Before / After Split Compare";
+		d["bgs.menubar.ab_original"] = "Preview Original Map (A/B)";
+		d["bgs.menubar.hud"] = "Performance HUD (FPS / ms)";
+		d["bgs.menubar.lock_lighting"] = "Keep Map Original Lighting";
+		d["bgs.menubar.favorites"] = "Quick Presets";
+		d["bgs.section.presets"] = "Presets";
+		d["bgs.section.tonemap"] = "Tonemap & Color";
+		d["bgs.section.lens"] = "Bloom & Lens";
+		d["bgs.section.lighting"] = "Lighting & Sky";
+		d["bgs.section.fog"] = "Atmosphere & Fog";
+		d["bgs.section.quality"] = "Shadows & Quality";
+		d["bgs.section.shaders"] = "Custom Shaders";
+		d["bgs.section.camera"] = "Camera & Debug";
+		d["bgs.section.user_presets"] = "My Presets & Engine";
+		d["bgs.cat.all"] = "All";
+		d["bgs.cat.performance"] = "Performance";
+		d["bgs.cat.cinematic"] = "Cinematic";
+		d["bgs.cat.stylized"] = "Stylized";
+		d["bgs.cat.studio"] = "Studio & Dev";
+		d["bgs.cat.custom"] = "Saved";
+		d["bgs.action.reset"] = "Reset Map";
+		d["bgs.action.split"] = "Split";
+		d["bgs.action.ab"] = "A/B";
+		d["bgs.action.hud"] = "FPS";
+		d["bgs.action.save"] = "Save Preset";
+		d["bgs.action.delete"] = "Delete";
+		d["bgs.action.export"] = "Export Code";
+		d["bgs.action.import"] = "Import Code";
+		d["bgs.action.generate_cfg"] = "Generate Engine .cfg";
+		d["bgs.action.reset_section"] = "Reset Section";
+		d["bgs.action.lang_toggle"] = "عربي / EN";
+		d["bgs.effect.group"] = "Borealis Graphics Studio";
+		d["bgs.effect.cinematic.title"] = "BGS Cinematic Grade";
+		d["bgs.effect.stylized.title"] = "BGS Stylized & Outlines";
+		d["bgs.effect.retro.title"] = "BGS Retro CRT / PS1";
+		d["bgs.effect.vision.title"] = "BGS Tactical Vision";
+		d["bgs.preset.map_default.name"] = "Map Default";
+		d["bgs.preset.map_default.desc"] = "Restores original map lighting, fog, camera, post-processing, and ConVars.";
+		d["bgs.preset.borealis_ultra.name"] = "Borealis Ultra";
+		d["bgs.preset.borealis_ultra.desc"] = "AgX tonemapping, Penumbra shadows, Full-Res SSR, high SSAO, and soft physical bloom.";
+		d["bgs.preset.balanced_hd.name"] = "Balanced HD";
+		d["bgs.preset.balanced_hd.desc"] = "Clean AgX lighting with crisp shadows and optimal frame rate.";
+		d["bgs.preset.competitive_fps.name"] = "Competitive FPS";
+		d["bgs.preset.competitive_fps.desc"] = "Disables heavy effects, SSR, and AO for maximum clarity and high FPS.";
+		d["bgs.preset.potato_low.name"] = "Potato Ultra-Low";
+		d["bgs.preset.potato_low.desc"] = "Aggressive LOD, minimal shadows, no post-processing, and AA disabled.";
+		d["bgs.preset.hollywood_cinema.name"] = "Hollywood Cinema";
+		d["bgs.preset.hollywood_cinema.desc"] = "ACES filmic look, anamorphic bokeh DoF, teal/orange grading, subtle grain & 2.39:1 bars.";
+		d["bgs.preset.golden_hour.name"] = "Golden Hour";
+		d["bgs.preset.golden_hour.desc"] = "Low warm sunset sun, glowing sun-scattered fog, and AgX golden warmth.";
+		d["bgs.preset.moody_overcast.name"] = "Moody Overcast";
+		d["bgs.preset.moody_overcast.desc"] = "Cool diffused skies, atmospheric distance & height fog, and wet reflections.";
+		d["bgs.preset.moonlit_night.name"] = "Moonlit Night";
+		d["bgs.preset.moonlit_night.desc"] = "Deep blue moonlight, dark tinted sky, misty air, and glowing highlights.";
+		d["bgs.preset.anime_cel.name"] = "Anime / Cel";
+		d["bgs.preset.anime_cel.desc"] = "Depth Sobel ink outlines, quantized shading, vibrant colors, and clean bloom.";
+		d["bgs.preset.cyberpunk_neon.name"] = "Cyberpunk Neon";
+		d["bgs.preset.cyberpunk_neon.desc"] = "Punchy ACES contrast, magenta/cyan grading, lush bloom, and full-res reflections.";
+		d["bgs.preset.retro_crt.name"] = "Retro PS1 / CRT";
+		d["bgs.preset.retro_crt.desc"] = "CRT curvature, scanlines, ordered Bayer dithering, color reduction, and VHS jitter.";
+		d["bgs.preset.film_noir.name"] = "Film Noir";
+		d["bgs.preset.film_noir.desc"] = "High-contrast monochrome ACES, crushed shadows, heavy film grain, and vignette.";
+		d["bgs.preset.studio_showcase.name"] = "Studio Showcase";
+		d["bgs.preset.studio_showcase.desc"] = "Color-accurate 6500K AgX, full SSR, clean shadows, and auto-focus DoF for showcases.";
+		d["bgs.preset.dev_inspector.name"] = "Renderer Inspector";
+		d["bgs.preset.dev_inspector.desc"] = "Enables Performance HUD and unlocks Borealis debug visualizations.";
+		return d;
+	}
+
+	private static Dictionary<string, string> BuildPhrasesAr()
+	{
+		var d = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
+		d["bgs.tab.title"] = "الرسومات";
+		d["bgs.title"] = "استوديو رسومات بورياليس";
+		d["bgs.subtitle"] = "تحكم شامل بالرسومات وأوضاع جاهزة";
+		d["bgs.utility.title"] = "استوديو الرسومات";
+		d["bgs.utility.group"] = "الرسومات";
+		d["bgs.menubar.title"] = "الرسومات";
+		d["bgs.menubar.reset"] = "استرجاع افتراضي الخريطة";
+		d["bgs.menubar.split"] = "مقارنة قبل / بعد";
+		d["bgs.menubar.ab_original"] = "معاينة أصل الخريطة (A/B)";
+		d["bgs.menubar.hud"] = "عداد الأداء (FPS / ms)";
+		d["bgs.menubar.lock_lighting"] = "إبقاء إضاءة الخريطة الأصلية";
+		d["bgs.menubar.favorites"] = "الأوضاع السريعة";
+		d["bgs.section.presets"] = "الأوضاع الجاهزة";
+		d["bgs.section.tonemap"] = "التون مابنج والألوان";
+		d["bgs.section.lens"] = "التوهج والعدسة";
+		d["bgs.section.lighting"] = "الإضاءة والسماء";
+		d["bgs.section.fog"] = "الضباب والغلاف الجوي";
+		d["bgs.section.quality"] = "الظلال والجودة";
+		d["bgs.section.shaders"] = "الشيدرات الفنية";
+		d["bgs.section.camera"] = "الكاميرا والتشخيص";
+		d["bgs.section.user_presets"] = "أوضاعي وإعدادات المحرك";
+		d["bgs.cat.all"] = "الكل";
+		d["bgs.cat.performance"] = "الأداء والجودة";
+		d["bgs.cat.cinematic"] = "سينمائي وجوي";
+		d["bgs.cat.stylized"] = "فني وريترو";
+		d["bgs.cat.studio"] = "استوديو ومطور";
+		d["bgs.cat.custom"] = "المحفوظة";
+		d["bgs.action.reset"] = "استرجاع الخريطة";
+		d["bgs.action.split"] = "مقارنة";
+		d["bgs.action.ab"] = "أصل/معدّل";
+		d["bgs.action.hud"] = "الأداء";
+		d["bgs.action.save"] = "حفظ كوضع";
+		d["bgs.action.delete"] = "حذف";
+		d["bgs.action.export"] = "تصدير الكود";
+		d["bgs.action.import"] = "استيراد الكود";
+		d["bgs.action.generate_cfg"] = "توليد أوامر المحرك .cfg";
+		d["bgs.action.reset_section"] = "تصفير القسم";
+		d["bgs.action.lang_toggle"] = "EN / عربي";
+		d["bgs.effect.group"] = "استوديو رسومات بورياليس";
+		d["bgs.effect.cinematic.title"] = "تدرج سينمائي BGS";
+		d["bgs.effect.stylized.title"] = "أنمي وحدود فنية BGS";
+		d["bgs.effect.retro.title"] = "ريترو CRT / PS1";
+		d["bgs.effect.vision.title"] = "رؤية ليلية وحرارية BGS";
+		d["bgs.preset.map_default.name"] = "افتراضي الخريطة";
+		d["bgs.preset.map_default.desc"] = "استرجاع كامل لإضاءة وضباب وكاميرا وتأثيرات الخريطة الأصلية.";
+		d["bgs.preset.borealis_ultra.name"] = "بورياليس فائق الواقعية";
+		d["bgs.preset.borealis_ultra.desc"] = "تون مابنج AgX، ظلال Penumbra، انعكاسات SSR بدقة كاملة، وتوهج فيزيائي ناعم.";
+		d["bgs.preset.balanced_hd.name"] = "متوازن عالي الوضوح";
+		d["bgs.preset.balanced_hd.desc"] = "إضاءة AgX متوازنة مع ظلال واضحة وأداء إطارات مستقر.";
+		d["bgs.preset.competitive_fps.name"] = "تنافسي — أقصى إطارات";
+		d["bgs.preset.competitive_fps.desc"] = "يعطل التأثيرات الثقيلة والانعكاسات لأقصى سلاسة ووضوح بصري.";
+		d["bgs.preset.potato_low.name"] = "للأجهزة الضعيفة جداً";
+		d["bgs.preset.potato_low.desc"] = "تقليل أقصى للتفاصيل والظلال وتعطيل التأثيرات لرفع الأداء للحد الأقصى.";
+		d["bgs.preset.hollywood_cinema.name"] = "سينمائي هوليوودي";
+		d["bgs.preset.hollywood_cinema.desc"] = "مظهر ACES سينمائي، عزل أنامورفيك، تدرج لوني فيلمي، وأشرطة عريضة.";
+		d["bgs.preset.golden_hour.name"] = "الساعة الذهبية";
+		d["bgs.preset.golden_hour.desc"] = "شمس غروب منخفضة دافئة مع تشتيت ضوء ذهبي في الضباب.";
+		d["bgs.preset.moody_overcast.name"] = "غائم وممطر درامي";
+		d["bgs.preset.moody_overcast.desc"] = "سماء باردة غائمة مع ضباب كثيف وانعكاسات واضحة.";
+		d["bgs.preset.moonlit_night.name"] = "ليلي مقمر";
+		d["bgs.preset.moonlit_night.desc"] = "ضوء قمر أزرق عميق، سماء ليلية، ضباب خفيف، وتوهج للمصابيح.";
+		d["bgs.preset.anime_cel.name"] = "أنمي وكرتوني";
+		d["bgs.preset.anime_cel.desc"] = "حدود حبر Sobel مع ألوان مشرقة وتظليل كرتوني نظيف.";
+		d["bgs.preset.cyberpunk_neon.name"] = "سايبربانك نيون";
+		d["bgs.preset.cyberpunk_neon.desc"] = "تباين ACES قوي مع ألوان نيون وتوهج غني وانعكاسات عالية الدقة.";
+		d["bgs.preset.retro_crt.name"] = "كلاسيكي PS1 / CRT";
+		d["bgs.preset.retro_crt.desc"] = "شاشة CRT مقوسة وخطوط مسح وتقليص ألوان كلاسيكي واهتزاز VHS.";
+		d["bgs.preset.film_noir.name"] = "نوار أبيض وأسود";
+		d["bgs.preset.film_noir.desc"] = "أبيض وأسود عالي التباين مع حبيبات فيلمية وإطار درامي.";
+		d["bgs.preset.studio_showcase.name"] = "استوديو عرض واقعي";
+		d["bgs.preset.studio_showcase.desc"] = "ألوان محايدة 6500K مع أعلى جودة ظلال وانعكاسات وعزل تلقائي لعرض النماذج.";
+		d["bgs.preset.dev_inspector.name"] = "وضع المطور والتشخيص";
+		d["bgs.preset.dev_inspector.desc"] = "يفعّل شريط الأداء الحي وأدوات فحص محرك Borealis.";
+		return d;
+	}
+
 	/// <summary>
-	/// Resolves #key phrases through the public Game.Language API (avoiding Sandbox's internal LocalizedText).
+	/// Resolves #key phrases using the embedded EN/AR table synced from GraphicsStudio.lang (100% Breen-safe).
 	/// </summary>
 	public static string ResolvePhrase( string key, string fallback )
 	{
 		if ( string.IsNullOrWhiteSpace( key ) ) return fallback ?? "";
 		string clean = key.StartsWith( "#" ) ? key.Substring( 1 ) : key;
-		var phrase = ((string)null);
-		if ( !string.IsNullOrEmpty( phrase ) && phrase != clean && phrase != key )
-			return phrase;
+		var cur = _current[0];
+		bool arabic = cur != null && cur.IsArabicUi();
+		string val;
+		if ( arabic && _phrasesAr.TryGetValue( clean, out val ) && !string.IsNullOrEmpty( val ) )
+			return val;
+		if ( _phrasesEn.TryGetValue( clean, out val ) && !string.IsNullOrEmpty( val ) )
+			return val;
 		return fallback ?? clean;
 	}
 
 	public bool IsArabicUi()
 	{
+		if ( Config == null ) return false;
 		if ( Config.UiLanguageOverride == "ar" ) return true;
 		if ( Config.UiLanguageOverride == "en" ) return false;
-		var code = ((string)null) ?? "en";
-		return code.StartsWith( "ar", StringComparison.OrdinalIgnoreCase );
+		return false;
 	}
 
 	public string Localize( string key, string enFallback, string arFallback )
 	{
-		if ( Config.UiLanguageOverride == "ar" ) return arFallback;
-		if ( Config.UiLanguageOverride == "en" ) return enFallback;
-
-		var phrase = ((string)null);
-		if ( !string.IsNullOrEmpty( phrase ) && phrase != key )
-			return phrase;
-
 		return IsArabicUi() ? arFallback : enFallback;
 	}
 
@@ -390,6 +562,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	public void DeleteUserPreset( string id )
 	{
+		EndHoverPreview();
 		int removed = UserPresets.RemoveAll( x => string.Equals( x.Id, id, StringComparison.OrdinalIgnoreCase ) );
 		if ( removed > 0 )
 		{
@@ -406,6 +579,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	public void ToggleFavorite( string id )
 	{
+		EndHoverPreview();
 		if ( Config.FavoritePresetIds.Contains( id ) )
 			Config.FavoritePresetIds.Remove( id );
 		else
@@ -452,6 +626,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		_blur = _root.AddComponent<Blur>( false );
 		_pixelate = _root.AddComponent<Pixelate>( false );
 		_ambientOcclusion = _root.AddComponent<AmbientOcclusion>( false );
+		_ssr = _root.AddComponent<ScreenSpaceReflections>( false );
 		_fog = _root.AddComponent<Fog>( false );
 
 		_cinematicEffect = CreateScriptComp( _root, "BgsCinematicEffect", false ) as BgsCinematicEffect;
@@ -470,7 +645,12 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	private void EnsureHudOverlay()
 	{
-		var screen = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault( x => x.IsValid() );
+		if ( _hudOverlay.IsValid() ) return;
+		ScreenPanel screen = null;
+		foreach ( var sp in Scene.GetAllComponents<ScreenPanel>() )
+		{
+			if ( sp.IsValid() && sp.Enabled ) { screen = sp; break; }
+		}
 		if ( !screen.IsValid() ) return;
 
 		foreach ( var pc in screen.GameObject.Components.GetAll<PanelComponent>( FindMode.EverythingInSelf ) )
@@ -479,12 +659,17 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			if ( existing != null )
 			{
 				existing.Studio = this;
+				_hudOverlay = existing;
 				return;
 			}
 		}
 
 		var hud = CreateScriptComp( screen.GameObject, "BgsPerformanceHudComponent", true ) as BgsPerformanceHudComponent;
-		if ( hud.IsValid() ) hud.Studio = this;
+		if ( hud.IsValid() )
+		{
+			hud.Studio = this;
+			_hudOverlay = hud;
+		}
 	}
 
 	private void HandleHotkeys()
@@ -493,6 +678,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		if ( Input.Keyboard.Pressed( "F7" ) )
 		{
 			FloatingWindowOpen = !FloatingWindowOpen;
+			if ( !FloatingWindowOpen ) EndHoverPreview();
 			MarkDirty();
 		}
 
@@ -507,13 +693,14 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		if ( FloatingWindowOpen && Input.Keyboard.Pressed( "ESCAPE" ) )
 		{
 			FloatingWindowOpen = false;
+			EndHoverPreview();
 			MarkDirty();
 		}
 	}
 
 	private void OnStartUpdate()
 	{
-		if ( Scene == null || Scene.IsEditor ) return;
+		if ( _isDuplicate || Scene == null || Scene.IsEditor ) return;
 		if ( Scene == Game.ActiveScene ) SetCurrent( this );
 
 		UpdateTelemetry();
@@ -564,11 +751,18 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		if ( showOriginal )
 		{
 			Snapshot.RestoreDirectionalLights();
+			Snapshot.RestoreLocalLights();
 			Snapshot.RestoreAmbientAndSky();
 			Snapshot.RestoreIndirectVolumes();
 			Snapshot.RestoreEnvmapProbes();
+			Snapshot.RestoreSceneBlooms();
+			Snapshot.RestoreSceneAos();
+			Snapshot.RestoreSceneSsrs();
 			Snapshot.RestoreVolumetricFog();
 			Snapshot.RestoreConVars();
+			_sceneBloomForcedOff = false;
+			_sceneAoForcedOff = false;
+			_sceneSsrOverridden = false;
 			_atmosphere.ResetTracking();
 			_lastAppliedConVarHash = 0;
 			ActivePassCount = 0;
@@ -577,7 +771,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		{
 			var p = EffectiveProfile;
 			ApplyPostProcessComponents( p );
-			if ( Time.Now >= _nextLightSyncTime ) { _nextLightSyncTime = Time.Now + 0.5f; Snapshot.SyncSceneLights( Scene ); }
+			if ( Time.Now >= _nextLightSyncTime ) { _nextLightSyncTime = Time.Now + 0.5f; Snapshot.SyncSceneLights( Scene, _root ); }
 			_atmosphere.Apply( p, Snapshot, Config.LockMapLighting, Time.Delta, Scene );
 
 			int cvHash = ComputeConVarHash( p );
@@ -593,15 +787,10 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	private void OnFinishUpdate()
 	{
-		if ( Scene == null || Scene.IsEditor ) return;
+		if ( _isDuplicate || Scene == null || Scene.IsEditor ) return;
 
 		// Keep HUD attached if ScreenPanel spawned after first tick
 		EnsureHudOverlay();
-
-		// Update split-screen before/after comparator
-		bool photoActive = IsPhotoModeActive( Scene );
-		_splitCompare.SplitPosition = SplitPosition;
-		_splitCompare.Update( Scene.Camera, SplitCompareEnabled && !PreviewOriginalMap && !photoActive );
 	}
 
 	private void ApplyPostProcessComponents( BgsGraphicsProfile p )
@@ -623,8 +812,23 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			passes++;
 		}
 
-		// 2. Bloom
-		_bloom.Enabled = p.OverrideBloom && p.BloomStrength > 0.001f;
+		// 2. Bloom (+ live GlobalBloom override on scene blooms)
+		bool globalBloomOff = p.OverrideEngineQuality && !p.GlobalBloomEnabled;
+		if ( globalBloomOff )
+		{
+			for ( int i = 0; i < Snapshot.SceneBlooms.Count; i++ )
+			{
+				var sb = Snapshot.SceneBlooms[i];
+				if ( sb != null && sb.Target.IsValid() ) sb.Target.Enabled = false;
+			}
+			_sceneBloomForcedOff = true;
+		}
+		else if ( _sceneBloomForcedOff )
+		{
+			Snapshot.RestoreSceneBlooms();
+			_sceneBloomForcedOff = false;
+		}
+		_bloom.Enabled = !globalBloomOff && p.OverrideBloom && p.BloomStrength > 0.001f;
 		if ( _bloom.Enabled )
 		{
 			_bloom.Mode = p.BloomMode;
@@ -738,15 +942,69 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			passes++;
 		}
 
-		// 13. Ambient Occlusion (SSAO)
-		_ambientOcclusion.Enabled = p.OverrideAmbientOcclusion && p.AoIntensity > 0.001f;
+		// 13. Ambient Occlusion (SSAO + live AO Quality / Spread override)
+		bool aoForceOff = p.OverrideEngineQuality && p.AoQuality <= 0;
+		bool aoFromQuality = p.OverrideEngineQuality && p.AoQuality > 0;
+		if ( aoForceOff )
+		{
+			for ( int i = 0; i < Snapshot.SceneAos.Count; i++ )
+			{
+				var sa = Snapshot.SceneAos[i];
+				if ( sa != null && sa.Target.IsValid() ) sa.Target.Enabled = false;
+			}
+			_sceneAoForcedOff = true;
+		}
+		else if ( _sceneAoForcedOff )
+		{
+			Snapshot.RestoreSceneAos();
+			_sceneAoForcedOff = false;
+		}
+
+		_ambientOcclusion.Enabled = !aoForceOff && ((p.OverrideAmbientOcclusion && p.AoIntensity > 0.001f) || aoFromQuality);
 		if ( _ambientOcclusion.Enabled )
 		{
-			_ambientOcclusion.Intensity = p.AoIntensity;
-			_ambientOcclusion.Radius = p.AoRadius.Clamp( 1, 512 );
+			float qScale = aoFromQuality ? (p.AoQuality == 1 ? 0.45f : (p.AoQuality == 2 ? 0.75f : 1.0f)) : 1.0f;
+			float baseInt = p.OverrideAmbientOcclusion ? p.AoIntensity : 0.65f;
+			int baseRad = p.OverrideAmbientOcclusion ? p.AoRadius : 96;
+			float divSpread = aoFromQuality ? (1.0f + (p.AoResolutionDivisor.Clamp( 1, 8 ) - 1) * 0.12f) : 1.0f;
+			_ambientOcclusion.Intensity = (baseInt * qScale).Clamp( 0.01f, 2.0f );
+			_ambientOcclusion.Radius = ((int)(baseRad * divSpread)).Clamp( 1, 512 );
 			_ambientOcclusion.FalloffRange = p.AoFalloffRange.Clamp( 0.01f, 1f );
 			_ambientOcclusion.ThinCompensation = p.AoThinCompensation.Clamp( 0f, 5f );
 			passes++;
+		}
+
+		// 13b. Screen Space Reflections (Live Component Control)
+		if ( p.OverrideEngineQuality )
+		{
+			bool ssrOn = p.SsrQuality != BgsSsrMode.Off;
+			float ssrCutoff = p.SsrQuality == BgsSsrMode.Sixteenth ? 0.20f : (p.SsrQuality == BgsSsrMode.Quarter ? 0.50f : 0.85f);
+			for ( int i = 0; i < Snapshot.SceneSsrs.Count; i++ )
+			{
+				var ss = Snapshot.SceneSsrs[i];
+				if ( ss == null || !ss.Target.IsValid() ) continue;
+				ss.Target.Enabled = ssrOn;
+				if ( ssrOn ) ss.Target.RoughnessCutoff = ssrCutoff;
+			}
+			if ( _ssr.IsValid() )
+			{
+				_ssr.Enabled = ssrOn;
+				if ( ssrOn )
+				{
+					_ssr.RoughnessCutoff = ssrCutoff;
+					passes++;
+				}
+			}
+			_sceneSsrOverridden = true;
+		}
+		else
+		{
+			if ( _ssr.IsValid() ) _ssr.Enabled = false;
+			if ( _sceneSsrOverridden )
+			{
+				Snapshot.RestoreSceneSsrs();
+				_sceneSsrOverridden = false;
+			}
 		}
 
 		// 14. Unified Modern Fog
@@ -843,7 +1101,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	private void UpdateTelemetry()
 	{
-		float dt = MathF.Max( Time.Delta, 0.0001f );
+		float dt = MathF.Max( RealTime.Delta, 0.0001f );
 		CurrentFrameMs = dt * 1000f;
 		CurrentFps = 1f / dt;
 
@@ -890,6 +1148,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 	public override void Dispose()
 	{
+		if ( _isDuplicate ) { base.Dispose(); return; }
 		_splitCompare.Detach();
 		if ( Snapshot.Captured )
 			Snapshot.RestoreAll();

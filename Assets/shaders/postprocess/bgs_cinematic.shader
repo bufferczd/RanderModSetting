@@ -72,7 +72,7 @@ public struct BgsCinematic : IPostProcess
 				float aa = g_vInvViewportSize.y * 1.5;
 				float mask = smoothstep( margin - aa, margin + aa, i.Uv.y )
 					* smoothstep( margin - aa, margin + aa, 1.0 - i.Uv.y );
-				finalRgb *= lerp( 1.0, mask, str );
+				finalRgb *= lerp( 1.0, mask, saturate( str * 5.0 ) );
 			}
 			else if ( TargetAspect < 0.0 )
 			{
@@ -84,7 +84,7 @@ public struct BgsCinematic : IPostProcess
 					float aa = g_vInvViewportSize.x * 1.5;
 					float mask = smoothstep( margin - aa, margin + aa, i.Uv.x )
 						* smoothstep( margin - aa, margin + aa, 1.0 - i.Uv.x );
-					finalRgb *= lerp( 1.0, mask, str );
+					finalRgb *= lerp( 1.0, mask, saturate( str * 5.0 ) );
 				}
 			}
 		}

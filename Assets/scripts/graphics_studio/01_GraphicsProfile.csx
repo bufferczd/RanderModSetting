@@ -62,6 +62,8 @@ public sealed class BgsColorData
 
 	public static BgsColorData Lerp( BgsColorData a, BgsColorData b, float t )
 	{
+		if ( a == null ) a = new BgsColorData();
+		if ( b == null ) b = new BgsColorData();
 		return new BgsColorData(
 			a.R + (b.R - a.R) * t,
 			a.G + (b.G - a.G) * t,
@@ -85,6 +87,8 @@ public sealed class BgsVec3Data
 
 	public static BgsVec3Data Lerp( BgsVec3Data a, BgsVec3Data b, float t )
 	{
+		if ( a == null ) a = new BgsVec3Data();
+		if ( b == null ) b = new BgsVec3Data();
 		return new BgsVec3Data(
 			a.X + (b.X - a.X) * t,
 			a.Y + (b.Y - a.Y) * t,
@@ -306,6 +310,7 @@ public sealed class BgsGraphicsProfile
 	public bool OverrideCamera { get; set; } = false;
 	public bool OverrideFov { get; set; } = false;
 	public float FieldOfView { get; set; } = 90.0f;
+	public bool OverrideClipPlanes { get; set; } = false;
 	public float ZNear { get; set; } = 5.0f;
 	public float ZFar { get; set; } = 25000.0f;
 	public bool EnablePostProcessing { get; set; } = true;
@@ -521,6 +526,7 @@ public sealed class BgsGraphicsProfile
 		copy.OverrideCamera = OverrideCamera;
 		copy.OverrideFov = OverrideFov;
 		copy.FieldOfView = FieldOfView;
+		copy.OverrideClipPlanes = OverrideClipPlanes;
 		copy.ZNear = ZNear;
 		copy.ZFar = ZFar;
 		copy.EnablePostProcessing = EnablePostProcessing;
@@ -551,12 +557,26 @@ public sealed class BgsGraphicsProfile
 		float s = t * t * (3f - 2f * t);
 		var r = to.Clone();
 
-		// Keep effects enabled during fade-out if either side uses them
-		r.OverrideTonemapping = from.OverrideTonemapping || to.OverrideTonemapping;
-		r.MinimumExposure = LerpF( from.MinimumExposure, to.MinimumExposure, s );
-		r.MaximumExposure = LerpF( from.MaximumExposure, to.MaximumExposure, s );
-		r.ExposureCompensation = LerpF( from.ExposureCompensation, to.ExposureCompensation, s );
-		r.ExposureRate = LerpF( from.ExposureRate, to.ExposureRate, s );
+		// Avoid sudden curve snap when fading out of a tonemapped preset to Map Default
+		if ( from.OverrideTonemapping && !to.OverrideTonemapping )
+		{
+			r.OverrideTonemapping = s < 0.85f;
+			r.TonemapMode = from.TonemapMode;
+			r.ExposureMethod = from.ExposureMethod;
+			r.AutoExposureEnabled = from.AutoExposureEnabled;
+			r.MinimumExposure = LerpF( from.MinimumExposure, 1.0f, s );
+			r.MaximumExposure = LerpF( from.MaximumExposure, 3.0f, s );
+			r.ExposureCompensation = LerpF( from.ExposureCompensation, 0.0f, s );
+			r.ExposureRate = LerpF( from.ExposureRate, 1.0f, s );
+		}
+		else
+		{
+			r.OverrideTonemapping = to.OverrideTonemapping;
+			r.MinimumExposure = LerpF( from.MinimumExposure, to.MinimumExposure, s );
+			r.MaximumExposure = LerpF( from.MaximumExposure, to.MaximumExposure, s );
+			r.ExposureCompensation = LerpF( from.ExposureCompensation, to.ExposureCompensation, s );
+			r.ExposureRate = LerpF( from.ExposureRate, to.ExposureRate, s );
+		}
 
 		r.OverrideBloom = from.OverrideBloom || to.OverrideBloom;
 		r.BloomStrength = LerpF( from.OverrideBloom ? from.BloomStrength : 0f, to.OverrideBloom ? to.BloomStrength : 0f, s );

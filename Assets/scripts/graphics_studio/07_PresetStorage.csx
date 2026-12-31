@@ -132,6 +132,7 @@ public static class BgsPresetStorage
 					continue;
 				if ( string.IsNullOrWhiteSpace( rec.Id ) )
 					rec.Id = "user_" + Guid.NewGuid().ToString( "N" );
+				rec.Profile = rec.Profile.Clone();
 				clean.Add( rec );
 			}
 			return clean;

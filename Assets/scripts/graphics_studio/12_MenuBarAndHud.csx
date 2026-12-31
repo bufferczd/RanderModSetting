@@ -55,13 +55,6 @@ public sealed class BgsMenuBarComponent : Component, IMenuBarEvent
 
 		IMenuBarEvent.Event.AddToggle(
 			menu,
-			s.IsArabicUi() ? "مقارنة قبل / بعد (Split)" : "Before / After Split Compare",
-			() => s.SplitCompareEnabled,
-			v => { s.SplitCompareEnabled = v; s.MarkDirty(); }
-		);
-
-		IMenuBarEvent.Event.AddToggle(
-			menu,
 			s.IsArabicUi() ? "معاينة أصل الخريطة (F8)" : "Preview Original Map (F8)",
 			() => s.PreviewOriginalMap,
 			v => { s.PreviewOriginalMap = v; s.MarkDirty(); }
@@ -167,6 +160,7 @@ public sealed class BgsPerformanceHudComponent : PanelComponent
 				if ( s != null )
 				{
 					s.FloatingWindowOpen = false;
+					s.EndHoverPreview();
 					s.MarkDirty();
 				}
 			};
@@ -193,9 +187,9 @@ public sealed class BgsPerformanceHudComponent : PanelComponent
 			Panel.SetClass( "window-open", windowOpen );
 		}
 
-		bool showHud = s.Config.ShowPerformanceHud || s.ActiveProfile.ShowPerformanceHud;
+		bool showHud = s.Config.ShowPerformanceHud;
 		_pill.SetClass( "hidden", !showHud );
-		_splitBadges.SetClass( "hidden", !s.SplitCompareEnabled || s.PreviewOriginalMap );
+		_splitBadges.SetClass( "hidden", true );
 
 		if ( Time.Now < _nextTextRefresh ) return;
 		_nextTextRefresh = Time.Now + 0.12f;

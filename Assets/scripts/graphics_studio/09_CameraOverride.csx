@@ -54,8 +54,16 @@ public sealed class BgsCameraOverride : Component
 				camera.FieldOfView = Screen.CreateVerticalFieldOfView( p.FieldOfView.Clamp( 30f, 150f ), 9.0f / 16.0f );
 			}
 
-			camera.ZNear = p.ZNear.Clamp( 1f, 500f );
-			camera.ZFar = p.ZFar.Clamp( 500f, 100000f );
+			if ( p.OverrideClipPlanes )
+			{
+				camera.ZNear = p.ZNear.Clamp( 1f, 500f );
+				camera.ZFar = p.ZFar.Clamp( 500f, 100000f );
+			}
+			else if ( Studio.Snapshot.Camera != null )
+			{
+				camera.ZNear = Studio.Snapshot.Camera.ZNear;
+				camera.ZFar = Studio.Snapshot.Camera.ZFar;
+			}
 			camera.EnablePostProcessing = p.EnablePostProcessing;
 			// EnablePostProcessVolumes is not exposed on CameraComponent in Breen
 			camera.DisableAntiAliasing = p.DisableAntiAliasing;

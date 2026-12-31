@@ -10,7 +10,9 @@ public sealed class BgsSceneAtmosphereBridge
 {
 	private bool _lightingWasOverridden;
 	private bool _qualityWasOverridden;
-	private bool _sceneLightApiBlocked;
+	private bool _sceneLightApiBlocked = true;
+	private bool _cycleWasEnabled;
+	private float _cycleYaw;
 	private bool _shadowStatusBlocked;
 	private float _nextShadowRefreshTime;
 	private int _lastShadowConfigHash;
@@ -29,18 +31,36 @@ public sealed class BgsSceneAtmosphereBridge
 	{
 		if ( snap == null || !snap.Captured ) return;
 
-		// 1. Directional Light (Sun / Time of Day)
+		// 1. Directional Light (Sun / Time of Day — non-mutating full day/night cycle)
 		bool applyLighting = p.OverrideLighting && !lockMapLighting;
 		if ( applyLighting )
 		{
-			if ( p.SunCycleEnabled && deltaTime > 0f )
+			float effectiveYaw = p.SunYaw;
+			float effectivePitch = p.SunPitch;
+			float effectiveIntensity = p.SunIntensity;
+
+			if ( p.SunCycleEnabled )
 			{
-				p.SunYaw = (p.SunYaw + p.SunCycleSpeed * deltaTime) % 360f;
-				float wave = MathF.Sin( p.SunYaw * MathF.PI / 180f );
-				p.SunPitch = 8f + 62f * MathF.Max( 0f, wave );
+				if ( !_cycleWasEnabled )
+				{
+					_cycleYaw = p.SunYaw;
+					_cycleWasEnabled = true;
+				}
+				if ( deltaTime > 0f )
+					_cycleYaw = (_cycleYaw + p.SunCycleSpeed * deltaTime) % 360f;
+
+				effectiveYaw = _cycleYaw;
+				float wave = MathF.Sin( _cycleYaw * MathF.PI / 180f );
+				effectivePitch = wave >= 0f ? (2f + 70f * wave) : (2f + 18f * wave);
+				float horizonFade = ((effectivePitch + 4f) / 14f).Clamp( 0f, 1f );
+				effectiveIntensity = p.SunIntensity * horizonFade;
+			}
+			else
+			{
+				_cycleWasEnabled = false;
 			}
 
-			var rot = Rotation.From( p.SunPitch, p.SunYaw, 0f );
+			var rot = Rotation.From( effectivePitch, effectiveYaw, 0f );
 			var sunColor = p.SunColor.ToColor();
 			var skyColor = p.SunSkyColor.ToColor();
 
@@ -49,7 +69,7 @@ public sealed class BgsSceneAtmosphereBridge
 				if ( !entry.Target.IsValid() ) continue;
 				entry.Target.WorldRotation = rot;
 				entry.Target.LightColor = sunColor;
-				entry.Target.Intensity = p.SunIntensity;
+				entry.Target.Intensity = effectiveIntensity;
 				entry.Target.Temperature = p.SunTemperatureK;
 				entry.Target.SkyColor = skyColor;
 				entry.Target.Shadows = p.SunShadows;
@@ -115,16 +135,27 @@ public sealed class BgsSceneAtmosphereBridge
 			_ddgiWasOverridden = false;
 		}
 
-		// 4. Envmap Probes
+		// 4. Envmap Probes (Lighting override + Simple Envmaps FPS mode)
 		bool applyEnvmap = p.OverrideEnvmapProbes && !lockMapLighting;
-		if ( applyEnvmap )
+		bool simpleEnv = p.OverrideEngineQuality && p.SimpleEnvMaps;
+		if ( applyEnvmap || simpleEnv )
 		{
 			var tint = p.EnvmapTint.ToColor();
-			foreach ( var entry in snap.EnvmapProbes )
+			for ( int i = 0; i < snap.EnvmapProbes.Count; i++ )
 			{
-				if ( !entry.Target.IsValid() ) continue;
-				entry.Target.TintColor = tint;
-				entry.Target.ContactHardening = p.EnvmapContactHardening;
+				var entry = snap.EnvmapProbes[i];
+				if ( entry == null || !entry.Target.IsValid() ) continue;
+				if ( simpleEnv )
+				{
+					entry.Target.ContactHardening = false;
+					entry.Target.Enabled = false;
+				}
+				else
+				{
+					entry.Target.Enabled = entry.Enabled;
+					entry.Target.TintColor = tint;
+					entry.Target.ContactHardening = p.EnvmapContactHardening;
+				}
 			}
 			_envmapWasOverridden = true;
 		}
@@ -161,6 +192,7 @@ public sealed class BgsSceneAtmosphereBridge
 	public void ResetTracking()
 	{
 		_qualityWasOverridden = false;
+		_cycleWasEnabled = false;
 		_lastShadowConfigHash = 0;
 		_lastShadowDiag = "";
 		_lightingWasOverridden = false;

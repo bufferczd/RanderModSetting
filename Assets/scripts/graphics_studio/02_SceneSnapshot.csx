@@ -54,6 +54,26 @@ public sealed class BgsEnvmapSnapshot
 	public EnvmapProbe Target;
 	public Color TintColor;
 	public bool ContactHardening;
+	public bool Enabled;
+}
+
+public sealed class BgsSceneBloomSnapshot
+{
+	public Bloom Target;
+	public bool Enabled;
+}
+
+public sealed class BgsSceneAoSnapshot
+{
+	public AmbientOcclusion Target;
+	public bool Enabled;
+}
+
+public sealed class BgsSceneSsrSnapshot
+{
+	public ScreenSpaceReflections Target;
+	public bool Enabled;
+	public float RoughnessCutoff;
 }
 
 public sealed class BgsVolumetricFogSnapshot
@@ -98,6 +118,9 @@ public sealed class BgsSceneSnapshot
 	public List<BgsSkyBoxSnapshot> SkyBoxes { get; set; } = new();
 	public List<BgsIndirectVolumeSnapshot> IndirectVolumes { get; set; } = new();
 	public List<BgsEnvmapSnapshot> EnvmapProbes { get; set; } = new();
+	public List<BgsSceneBloomSnapshot> SceneBlooms { get; set; } = new List<BgsSceneBloomSnapshot>();
+	public List<BgsSceneAoSnapshot> SceneAos { get; set; } = new List<BgsSceneAoSnapshot>();
+	public List<BgsSceneSsrSnapshot> SceneSsrs { get; set; } = new List<BgsSceneSsrSnapshot>();
 	public List<BgsVolumetricFogSnapshot> VolumetricFogs { get; set; } = new();
 	public List<BgsVolumetricControllerSnapshot> VolumetricControllers { get; set; } = new();
 	public BgsCameraSnapshot Camera { get; set; }
@@ -106,6 +129,11 @@ public sealed class BgsSceneSnapshot
 	private int _lastLoggedDirCount = -1;
 
 	public void SyncSceneLights( Scene scene )
+	{
+		SyncSceneLights( scene, null );
+	}
+
+	public void SyncSceneLights( Scene scene, GameObject excludeRoot )
 	{
 		if ( scene == null ) return;
 
@@ -188,6 +216,8 @@ public sealed class BgsSceneSnapshot
 		}
 
 		SyncLocalLights( scene, false );
+		SyncAtmosphereVolumes( scene, false );
+		SyncScenePostProcess( scene, excludeRoot, false );
 		if ( DirectionalLights.Count != _lastLoggedDirCount )
 		{
 			_lastLoggedDirCount = DirectionalLights.Count;
@@ -317,7 +347,8 @@ public sealed class BgsSceneSnapshot
 			{
 				Target = probe,
 				TintColor = probe.TintColor,
-				ContactHardening = probe.ContactHardening
+				ContactHardening = probe.ContactHardening,
+				Enabled = probe.Enabled
 			} );
 		}
 
@@ -392,6 +423,9 @@ public sealed class BgsSceneSnapshot
 			s.Target.ContactShadows = s.ContactShadows;
 			s.Target.ShadowCascadeCount = s.ShadowCascadeCount;
 			s.Target.ShadowHardness = s.ShadowHardness;
+			s.Target.ShadowCascadeSplitRatio = s.ShadowCascadeSplitRatio;
+			s.Target.IncludeStaticShadowCasters = s.IncludeStaticShadowCasters;
+			s.Target.ShadowBias = s.ShadowBias;
 		}
 	}
 
@@ -422,6 +456,151 @@ public sealed class BgsSceneSnapshot
 		}
 	}
 
+	private void SyncAtmosphereVolumes( Scene scene, bool clearFirst )
+	{
+		if ( scene == null ) return;
+		if ( clearFirst )
+		{
+			IndirectVolumes.Clear();
+			EnvmapProbes.Clear();
+			VolumetricFogs.Clear();
+			VolumetricControllers.Clear();
+		}
+
+		for ( int i = IndirectVolumes.Count - 1; i >= 0; i-- )
+		{
+			if ( IndirectVolumes[i] == null || !IndirectVolumes[i].Target.IsValid() ) IndirectVolumes.RemoveAt( i );
+		}
+		foreach ( var vol in scene.GetAllComponents<IndirectLightVolume>() )
+		{
+			if ( !vol.IsValid() ) continue;
+			bool exists = false;
+			for ( int i = 0; i < IndirectVolumes.Count; i++ ) { if ( IndirectVolumes[i].Target == vol ) { exists = true; break; } }
+			if ( !exists )
+				IndirectVolumes.Add( new BgsIndirectVolumeSnapshot { Target = vol, RuntimeTint = vol.RuntimeTint, RuntimeIntensity = vol.RuntimeIntensity, RuntimeContrast = vol.RuntimeContrast, RuntimeSaturation = vol.RuntimeSaturation } );
+		}
+
+		for ( int i = EnvmapProbes.Count - 1; i >= 0; i-- )
+		{
+			if ( EnvmapProbes[i] == null || !EnvmapProbes[i].Target.IsValid() ) EnvmapProbes.RemoveAt( i );
+		}
+		foreach ( var probe in scene.GetAllComponents<EnvmapProbe>() )
+		{
+			if ( !probe.IsValid() ) continue;
+			bool exists = false;
+			for ( int i = 0; i < EnvmapProbes.Count; i++ ) { if ( EnvmapProbes[i].Target == probe ) { exists = true; break; } }
+			if ( !exists )
+				EnvmapProbes.Add( new BgsEnvmapSnapshot { Target = probe, TintColor = probe.TintColor, ContactHardening = probe.ContactHardening, Enabled = probe.Enabled } );
+		}
+
+		for ( int i = VolumetricFogs.Count - 1; i >= 0; i-- )
+		{
+			if ( VolumetricFogs[i] == null || !VolumetricFogs[i].Target.IsValid() ) VolumetricFogs.RemoveAt( i );
+		}
+		foreach ( var fog in scene.GetAllComponents<VolumetricFogVolume>() )
+		{
+			if ( !fog.IsValid() ) continue;
+			bool exists = false;
+			for ( int i = 0; i < VolumetricFogs.Count; i++ ) { if ( VolumetricFogs[i].Target == fog ) { exists = true; break; } }
+			if ( !exists )
+				VolumetricFogs.Add( new BgsVolumetricFogSnapshot { Target = fog, Strength = fog.Strength, Color = fog.Color } );
+		}
+
+		for ( int i = VolumetricControllers.Count - 1; i >= 0; i-- )
+		{
+			if ( VolumetricControllers[i] == null || !VolumetricControllers[i].Target.IsValid() ) VolumetricControllers.RemoveAt( i );
+		}
+		foreach ( var ctrl in scene.GetAllComponents<VolumetricFogController>() )
+		{
+			if ( !ctrl.IsValid() ) continue;
+			bool exists = false;
+			for ( int i = 0; i < VolumetricControllers.Count; i++ ) { if ( VolumetricControllers[i].Target == ctrl ) { exists = true; break; } }
+			if ( !exists )
+				VolumetricControllers.Add( new BgsVolumetricControllerSnapshot { Target = ctrl, GlobalScale = ctrl.GlobalScale } );
+		}
+	}
+
+	public void SyncScenePostProcess( Scene scene, GameObject excludeRoot, bool clearFirst )
+	{
+		if ( scene == null ) return;
+		if ( clearFirst )
+		{
+			SceneBlooms.Clear();
+			SceneAos.Clear();
+			SceneSsrs.Clear();
+		}
+
+		for ( int i = SceneBlooms.Count - 1; i >= 0; i-- )
+		{
+			var s = SceneBlooms[i];
+			if ( s == null || !s.Target.IsValid() || (excludeRoot != null && s.Target.GameObject == excludeRoot) ) SceneBlooms.RemoveAt( i );
+		}
+		foreach ( var b in scene.GetAllComponents<Bloom>() )
+		{
+			if ( !b.IsValid() || (excludeRoot != null && b.GameObject == excludeRoot) ) continue;
+			bool exists = false;
+			for ( int i = 0; i < SceneBlooms.Count; i++ ) { if ( SceneBlooms[i].Target == b ) { exists = true; break; } }
+			if ( !exists ) SceneBlooms.Add( new BgsSceneBloomSnapshot { Target = b, Enabled = b.Enabled } );
+		}
+
+		for ( int i = SceneAos.Count - 1; i >= 0; i-- )
+		{
+			var s = SceneAos[i];
+			if ( s == null || !s.Target.IsValid() || (excludeRoot != null && s.Target.GameObject == excludeRoot) ) SceneAos.RemoveAt( i );
+		}
+		foreach ( var ao in scene.GetAllComponents<AmbientOcclusion>() )
+		{
+			if ( !ao.IsValid() || (excludeRoot != null && ao.GameObject == excludeRoot) ) continue;
+			bool exists = false;
+			for ( int i = 0; i < SceneAos.Count; i++ ) { if ( SceneAos[i].Target == ao ) { exists = true; break; } }
+			if ( !exists ) SceneAos.Add( new BgsSceneAoSnapshot { Target = ao, Enabled = ao.Enabled } );
+		}
+
+		for ( int i = SceneSsrs.Count - 1; i >= 0; i-- )
+		{
+			var s = SceneSsrs[i];
+			if ( s == null || !s.Target.IsValid() || (excludeRoot != null && s.Target.GameObject == excludeRoot) ) SceneSsrs.RemoveAt( i );
+		}
+		foreach ( var ssr in scene.GetAllComponents<ScreenSpaceReflections>() )
+		{
+			if ( !ssr.IsValid() || (excludeRoot != null && ssr.GameObject == excludeRoot) ) continue;
+			bool exists = false;
+			for ( int i = 0; i < SceneSsrs.Count; i++ ) { if ( SceneSsrs[i].Target == ssr ) { exists = true; break; } }
+			if ( !exists ) SceneSsrs.Add( new BgsSceneSsrSnapshot { Target = ssr, Enabled = ssr.Enabled, RoughnessCutoff = ssr.RoughnessCutoff } );
+		}
+	}
+
+	public void RestoreSceneBlooms()
+	{
+		for ( int i = 0; i < SceneBlooms.Count; i++ )
+		{
+			var s = SceneBlooms[i];
+			if ( s != null && s.Target.IsValid() ) s.Target.Enabled = s.Enabled;
+		}
+	}
+
+	public void RestoreSceneAos()
+	{
+		for ( int i = 0; i < SceneAos.Count; i++ )
+		{
+			var s = SceneAos[i];
+			if ( s != null && s.Target.IsValid() ) s.Target.Enabled = s.Enabled;
+		}
+	}
+
+	public void RestoreSceneSsrs()
+	{
+		for ( int i = 0; i < SceneSsrs.Count; i++ )
+		{
+			var s = SceneSsrs[i];
+			if ( s != null && s.Target.IsValid() )
+			{
+				s.Target.Enabled = s.Enabled;
+				s.Target.RoughnessCutoff = s.RoughnessCutoff;
+			}
+		}
+	}
+
 	public void RestoreEnvmapProbes()
 	{
 		foreach ( var s in EnvmapProbes )
@@ -429,6 +608,7 @@ public sealed class BgsSceneSnapshot
 			if ( !s.Target.IsValid() ) continue;
 			s.Target.TintColor = s.TintColor;
 			s.Target.ContactHardening = s.ContactHardening;
+			s.Target.Enabled = s.Enabled;
 		}
 	}
 
@@ -478,6 +658,9 @@ public sealed class BgsSceneSnapshot
 		RestoreAmbientAndSky();
 		RestoreIndirectVolumes();
 		RestoreEnvmapProbes();
+		RestoreSceneBlooms();
+		RestoreSceneAos();
+		RestoreSceneSsrs();
 		RestoreVolumetricFog();
 		RestoreCamera();
 		RestoreConVars();

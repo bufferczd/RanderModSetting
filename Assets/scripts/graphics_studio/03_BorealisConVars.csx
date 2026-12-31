@@ -118,47 +118,52 @@ public static class BgsBorealisConVars
 	public static string GenerateEngineConfigSnippet( BgsGraphicsProfile p )
 	{
 		var lines = new List<string>();
-		lines.Add( "// Borealis Graphics Studio - Recommended Engine Video Commands" );
+		lines.Add( "// Borealis Graphics Studio - Verified s&box Console Commands" );
 		lines.Add( $"// Profile: {p.Name} ({p.PresetId})" );
+		lines.Add( "// Tip: Set Video -> Shadows to High/Ultra in ESC Settings so 4 cascades & 2048+ maps unlock." );
+		lines.Add( "" );
 
 		if ( p.PresetId == "potato_low" )
 		{
 			lines.Add( "r_upscaling 2              // FSR1 Spatial Upscaler" );
-			lines.Add( "r_render_scale 0.65        // 65% internal render scale" );
-			lines.Add( "r_fsr_rcas_sharpness 0.35  // Crisp FSR1 sharpening" );
-			lines.Add( "r_texture_stream_max_resolution 1024" );
+			lines.Add( "r_texture_lod_scale 2.0    // Lower texture mip detail for VRAM/FPS" );
 			lines.Add( "r_max_anisotropy 4" );
-			lines.Add( "r_enable_volume_fog 0" );
-			lines.Add( "fps_max 0" );
+			lines.Add( "r.shadows 0" );
 		}
 		else if ( p.PresetId == "competitive_fps" )
 		{
-			lines.Add( "r_upscaling 3              // FSR3 (or 4 for NVIDIA DLSS)" );
-			lines.Add( "r_fsr3_quality 2           // Balanced (or 3 = Quality)" );
-			lines.Add( "r_fsr3_sharpness 0.55" );
-			lines.Add( "r_texture_stream_max_resolution 2048" );
+			lines.Add( "r_upscaling 3              // FSR3 (4 = NVIDIA DLSS)" );
+			lines.Add( "r_dlss_quality 2           // Balanced (3 = Quality)" );
 			lines.Add( "r_max_anisotropy 8" );
-			lines.Add( "fps_max 0" );
+			lines.Add( "r.reflections.shadows 0" );
 		}
 		else if ( p.PresetId == "borealis_ultra" || p.PresetId == "studio_showcase" || p.PresetId == "hollywood_cinema" )
 		{
-			lines.Add( "r_upscaling 4              // NVIDIA DLSS (use 3 for FSR3 Native on AMD/Intel)" );
+			lines.Add( "r_upscaling 4              // NVIDIA DLSS (3 = FSR3 on AMD/Intel)" );
 			lines.Add( "r_dlss_quality 4           // 4 = DLAA Native AA (3 = Quality)" );
-			lines.Add( "r_fsr3_quality 4           // 4 = FSR3 Native AA" );
-			lines.Add( "r_render_scale 1.0" );
-			lines.Add( "r_texture_stream_max_resolution -1  // Full native VRAM textures" );
+			lines.Add( "r_texture_lod_scale 0      // Full native textures" );
 			lines.Add( "r_max_anisotropy 16" );
-			lines.Add( "r_enable_volume_fog 1" );
+			lines.Add( "r.reflections.shadows 1" );
 		}
 		else
 		{
-			lines.Add( "r_upscaling 3              // FSR3 (0 = Off, 2 = FSR1, 3 = FSR3, 4 = DLSS)" );
-			lines.Add( "r_fsr3_quality 3           // Quality" );
-			lines.Add( "r_fsr3_sharpness 0.45" );
-			lines.Add( "r_texture_stream_max_resolution 4096" );
+			lines.Add( "r_upscaling 3              // 0=Off, 2=FSR1, 3=FSR3, 4=DLSS" );
+			lines.Add( "r_dlss_quality 3           // Quality" );
 			lines.Add( "r_max_anisotropy 16" );
-			lines.Add( "r_enable_volume_fog 1" );
 		}
+
+		lines.Add( "" );
+		lines.Add( "// Active Quality Sliders (copy & paste this single line into ~ console):" );
+		string oneLine = string.Format(
+			CultureInfo.InvariantCulture,
+			"r.shadows {0}; r.lod.scale {1:0.##}; r.refraction.blur {2}; r.envmaps.simple {3}; r_ssr_downsample_ratio {4}",
+			(p.CsmEnabled && p.ShadowQualityLevel > 0) ? 1 : 0,
+			p.LodScale.Clamp( 0.1f, 4.0f ),
+			p.RefractionBlur ? 1 : 0,
+			p.SimpleEnvMaps ? 1 : 0,
+			(int)p.SsrQuality
+		);
+		lines.Add( oneLine );
 
 		return string.Join( "\n", lines );
 	}

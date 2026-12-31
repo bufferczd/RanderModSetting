@@ -955,7 +955,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			_colorAdjustments.Saturation = p.Saturation;
 			_colorAdjustments.HueRotate = p.HueRotate;
 			_colorAdjustments.Brightness = p.Brightness;
-			_colorAdjustments.Contrast = p.Contrast;
+			_colorAdjustments.Contrast = p.Contrast > 1.0f ? (1.0f + (p.Contrast - 1.0f) * 0.40f) : p.Contrast;
 			passes++;
 		}
 

@@ -1595,6 +1595,30 @@ public sealed class BgsCustomShadersSheet
 	[Property, Group( nameof( VisionShaderEnabled ) ), Title( "Sensor Noise" ), Range( 0f, 0.6f ), Step( 0.01f )]
 	public float VisionNoise { get; set; }
 
+	[Property, ToggleGroup( nameof( BodycamShaderEnabled ), Label = "Bodycam / Unrecord Lens & CMOS" )]
+	public bool BodycamShaderEnabled { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "Strength" ), Range( 0f, 1f ), Step( 0.01f )]
+	public float BodycamStrength { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "Fisheye Lens Curve" ), Range( 0f, 0.75f ), Step( 0.01f )]
+	public float BodycamFisheye { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "Edge Chromatic Fringe" ), Range( 0f, 1.5f ), Step( 0.02f )]
+	public float BodycamEdgeCA { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "CMOS Shadow ISO Noise" ), Range( 0f, 1f ), Step( 0.01f )]
+	public float BodycamSensorNoise { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "Highlight Blowout" ), Range( 0f, 1.2f ), Step( 0.02f )]
+	public float BodycamHighlightClip { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "Lens Hood Vignette" ), Range( 0f, 1f ), Step( 0.01f )]
+	public float BodycamLensVignette { get; set; }
+
+	[Property, Group( nameof( BodycamShaderEnabled ) ), Title( "Live REC / Timestamp OSD" )]
+	public bool BodycamHudOverlay { get; set; }
+
 	public void LoadFrom( BgsGraphicsProfile p )
 	{
 		if ( p == null ) return;
@@ -1626,6 +1650,14 @@ public sealed class BgsCustomShadersSheet
 		VisionStrength = p.VisionStrength;
 		VisionGain = p.VisionGain;
 		VisionNoise = p.VisionNoise;
+		BodycamShaderEnabled = p.BodycamShaderEnabled;
+		BodycamStrength = p.BodycamStrength;
+		BodycamFisheye = p.BodycamFisheye;
+		BodycamEdgeCA = p.BodycamEdgeCA;
+		BodycamSensorNoise = p.BodycamSensorNoise;
+		BodycamHighlightClip = p.BodycamHighlightClip;
+		BodycamLensVignette = p.BodycamLensVignette;
+		BodycamHudOverlay = p.BodycamHudOverlay;
 	}
 
 	public bool SyncTo( BgsGraphicsProfile p )
@@ -1664,6 +1696,15 @@ public sealed class BgsCustomShadersSheet
 		if ( BgsSheetSync.FloatChanged( p.VisionStrength, VisionStrength ) ) { p.VisionStrength = VisionStrength; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.VisionGain, VisionGain ) ) { p.VisionGain = VisionGain; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.VisionNoise, VisionNoise ) ) { p.VisionNoise = VisionNoise; changed = true; }
+
+		if ( p.BodycamShaderEnabled != BodycamShaderEnabled ) { p.BodycamShaderEnabled = BodycamShaderEnabled; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.BodycamStrength, BodycamStrength ) ) { p.BodycamStrength = BodycamStrength; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.BodycamFisheye, BodycamFisheye ) ) { p.BodycamFisheye = BodycamFisheye; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.BodycamEdgeCA, BodycamEdgeCA ) ) { p.BodycamEdgeCA = BodycamEdgeCA; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.BodycamSensorNoise, BodycamSensorNoise ) ) { p.BodycamSensorNoise = BodycamSensorNoise; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.BodycamHighlightClip, BodycamHighlightClip ) ) { p.BodycamHighlightClip = BodycamHighlightClip; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.BodycamLensVignette, BodycamLensVignette ) ) { p.BodycamLensVignette = BodycamLensVignette; changed = true; }
+		if ( p.BodycamHudOverlay != BodycamHudOverlay ) { p.BodycamHudOverlay = BodycamHudOverlay; changed = true; }
 
 		return changed;
 	}

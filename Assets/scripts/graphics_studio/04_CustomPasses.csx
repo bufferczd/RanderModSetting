@@ -190,3 +190,48 @@ public sealed class BgsVisionEffect : PostProcessPass
 		DrawPass( _material, Stage.AfterPostProcess, 260, "BGS Vision" );
 	}
 }
+
+/// <summary>
+/// Authentic Bodycam / Unrecord Wide-Angle Fisheye Lens, Radial CA, CMOS ISO Grain & Highlight Blowout.
+/// </summary>
+[PostProcessMenu, Title( "#bgs.effect.bodycam.title" ), Icon( "videocam" ), ClassName( "bgs_bodycam" )]
+[Group( "#bgs.effect.group" )]
+public sealed class BgsBodycamEffect : PostProcessPass
+{
+	[Property, Range( 0f, 1f )]
+	public float Strength { get; set; } = 0.0f;
+
+	[Property, Range( 0f, 0.8f )]
+	public float Fisheye { get; set; } = 0.34f;
+
+	[Property, Range( 0f, 1.5f )]
+	public float EdgeCA { get; set; } = 0.48f;
+
+	[Property, Range( 0f, 1f )]
+	public float SensorNoise { get; set; } = 0.24f;
+
+	[Property, Range( 0f, 1.5f )]
+	public float HighlightClip { get; set; } = 0.40f;
+
+	[Property, Range( 0f, 1f )]
+	public float LensVignette { get; set; } = 0.44f;
+
+	private Material _material = Material.FromShader( "shaders/postprocess/bgs_bodycam.shader" );
+
+	public override void Render()
+	{
+		float strength = Weighted( x => ((BgsBodycamEffect)x).Strength );
+		if ( strength <= 0.001f ) return;
+
+		var attr = ViewAttributes;
+		attr.Set( "Strength", strength );
+		attr.Set( "Fisheye", Weighted( x => ((BgsBodycamEffect)x).Fisheye, true ) );
+		attr.Set( "EdgeCA", Weighted( x => ((BgsBodycamEffect)x).EdgeCA, true ) );
+		attr.Set( "SensorNoise", Weighted( x => ((BgsBodycamEffect)x).SensorNoise, true ) );
+		attr.Set( "HighlightClip", Weighted( x => ((BgsBodycamEffect)x).HighlightClip, true ) );
+		attr.Set( "LensVignette", Weighted( x => ((BgsBodycamEffect)x).LensVignette, true ) );
+		attr.Set( "TimeSec", (float)(Time.NowDouble % 3600.0) );
+
+		DrawPass( _material, Stage.AfterPostProcess, 275, "BGS Bodycam" );
+	}
+}

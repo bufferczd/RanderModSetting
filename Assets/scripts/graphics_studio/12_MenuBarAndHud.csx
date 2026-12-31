@@ -112,6 +112,12 @@ public sealed class BgsPerformanceHudComponent : PanelComponent
 
 	private Panel _floatingHost;
 	private BgsGraphicsStudioPanel _floatingStudio;
+	private Panel _bodycamOsd;
+	private Panel _bodycamRecDot;
+	private Label _bodycamTimeLbl;
+	private Label _bodycamModelLbl;
+	private Label _bodycamMetaLbl;
+	private bool _dateTimeBlocked;
 	private float _nextTextRefresh;
 	private bool _hudBuilt;
 
@@ -147,6 +153,22 @@ public sealed class BgsPerformanceHudComponent : PanelComponent
 		_rightBadge = _splitBadges.AddChild<Label>();
 		_rightBadge.AddClass( "bgs-split-tag" );
 		_rightBadge.AddClass( "right" );
+
+		// Authentic Axon-style Bodycam REC / Timestamp Overlay (non-interactive)
+		_bodycamOsd = Panel.AddChild<Panel>( "bgs-bodycam-osd" );
+		_bodycamOsd.AddClass( "hidden" );
+		var bcTop = _bodycamOsd.AddChild<Panel>( "bgs-bc-row" );
+		_bodycamRecDot = bcTop.AddChild<Panel>( "bgs-bc-dot" );
+		var bcRecLbl = bcTop.AddChild<Label>();
+		bcRecLbl.AddClass( "bgs-bc-rec" );
+		bcRecLbl.Text = "REC";
+		_bodycamTimeLbl = bcTop.AddChild<Label>();
+		_bodycamTimeLbl.AddClass( "bgs-bc-time" );
+		_bodycamModelLbl = _bodycamOsd.AddChild<Label>();
+		_bodycamModelLbl.AddClass( "bgs-bc-model" );
+		_bodycamModelLbl.Text = "AXON BODY 4   X6039B41K";
+		_bodycamMetaLbl = _bodycamOsd.AddChild<Label>();
+		_bodycamMetaLbl.AddClass( "bgs-bc-meta" );
 
 		// Standalone floating studio window container (hidden until F7 or C-menu launch)
 		_floatingHost = Panel.AddChild<Panel>( "bgs-floating-window" );
@@ -187,9 +209,14 @@ public sealed class BgsPerformanceHudComponent : PanelComponent
 			Panel.SetClass( "window-open", windowOpen );
 		}
 
+		var eff = s.EffectiveProfile;
+		bool photoActive = BgsGraphicsStudioSystem.IsPhotoModeActive( Scene );
+		bool showBodycam = !photoActive && !s.PreviewOriginalMap && eff != null && eff.BodycamShaderEnabled && eff.BodycamHudOverlay && eff.BodycamStrength > 0.05f;
 		bool showHud = s.Config.ShowPerformanceHud;
 		_pill.SetClass( "hidden", !showHud );
+		_pill.SetClass( "bodycam-shift", showBodycam );
 		_splitBadges.SetClass( "hidden", true );
+		if ( _bodycamOsd.IsValid() ) _bodycamOsd.SetClass( "hidden", !showBodycam );
 
 		if ( Time.Now < _nextTextRefresh ) return;
 		_nextTextRefresh = Time.Now + 0.12f;
@@ -213,10 +240,39 @@ public sealed class BgsPerformanceHudComponent : PanelComponent
 			_metaLabel.Text = $"{presetName}  •  {s.ActivePassCount} passes{dbg}";
 		}
 
-		if ( s.SplitCompareEnabled && !s.PreviewOriginalMap )
+		if ( showBodycam && _bodycamTimeLbl.IsValid() )
 		{
-			_leftBadge.Text = s.IsArabicUi() ? "قبل (الأصل)" : "BEFORE";
-			_rightBadge.Text = s.IsArabicUi() ? "بعد (المعدّل)" : "AFTER";
+			bool blink = (((int)(Time.Now * 2.0f)) & 1) == 0;
+			if ( _bodycamRecDot.IsValid() ) _bodycamRecDot.SetClass( "dim", !blink );
+			_bodycamTimeLbl.Text = GetBodycamTimestamp();
+			if ( _bodycamMetaLbl.IsValid() )
+				_bodycamMetaLbl.Text = $"1080P  {s.AvgFps:0}FPS  WIDE  CAM-01";
 		}
+	}
+
+	private string GetBodycamTimestamp()
+	{
+		if ( !_dateTimeBlocked )
+		{
+			try
+			{
+				return ReadSystemClockCore();
+			}
+			catch ( Exception )
+			{
+				_dateTimeBlocked = true;
+			}
+		}
+		int totalSec = (int)MathF.Floor( (float)(Time.NowDouble % 86400.0) );
+		if ( totalSec < 0 ) totalSec = 0;
+		int hh = totalSec / 3600;
+		int mm = (totalSec / 60) % 60;
+		int ss = totalSec % 60;
+		return $"REC {hh:00}:{mm:00}:{ss:00}";
+	}
+
+	private string ReadSystemClockCore()
+	{
+		return DateTime.Now.ToString( "yyyy-MM-dd  HH:mm:ss" );
 	}
 }

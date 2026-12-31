@@ -110,6 +110,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 	private BgsStylizedEffect _stylizedEffect;
 	private BgsRetroEffect _retroEffect;
 	private BgsVisionEffect _visionEffect;
+	private BgsBodycamEffect _bodycamEffect;
 
 	private BgsCameraOverride _cameraOverride;
 	private BgsMenuBarComponent _menuBar;
@@ -325,7 +326,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		d["bgs.preset.dslr_sony_raw.name"] = "DSLR Natural RAW";
 		d["bgs.preset.dslr_sony_raw.desc"] = "Full-frame camera clarity, realistic tonal punch, subtle auto-focus bokeh, and crisp detail.";
 		d["bgs.preset.bodycam_realism.name"] = "Bodycam Realism";
-		d["bgs.preset.bodycam_realism.desc"] = "Raw high-contrast action camera with fast auto-exposure, subtle chromatic fringe, and grain.";
+		d["bgs.preset.bodycam_realism.desc"] = "Authentic Bodycam / Unrecord look: 108° fisheye lens, fast auto-exposure, blown highlights, CMOS grain, and live REC OSD.";
 		d["bgs.preset.vivid_nature.name"] = "Vivid Natural Colors";
 		d["bgs.preset.vivid_nature.desc"] = "Polarized clear-day vibrancy that enriches foliage and skies without clipping highlights.";
 		d["bgs.preset.coastal_morning.name"] = "Coastal Morning";
@@ -336,6 +337,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		d["bgs.preset.matte_editorial.desc"] = "Restrained A24-style matte shadows, warm highlights, subtle halation, and clean framing.";
 		d["bgs.preset.warm_mediterranean.name"] = "Warm Mediterranean";
 		d["bgs.preset.warm_mediterranean.desc"] = "Sun-drenched 15:30 afternoon warmth with rich golden tones and crisp blue shadows.";
+		d["bgs.effect.bodycam.title"] = "BGS Bodycam Lens";
 		return d;
 	}
 
@@ -454,7 +456,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		d["bgs.preset.dslr_sony_raw.name"] = "كاميرا DSLR احترافية";
 		d["bgs.preset.dslr_sony_raw.desc"] = "وضوح عدسة Full-Frame وتباين واقعي مع عزل تلقائي لطيف وتفاصيل حادة.";
 		d["bgs.preset.bodycam_realism.name"] = "واقعية Bodycam";
-		d["bgs.preset.bodycam_realism.desc"] = "طابع كاميرا حركة واقعية بتعريض سريع وتباين خام وحبيبات مستشعر خفيفة.";
+		d["bgs.preset.bodycam_realism.desc"] = "محاكاة ألعاب Bodycam / Unrecord: عدسة Fisheye عريضة 108°، تعريض سريع، سطوع واقعي، حبيبات CMOS، وشاشة REC حية.";
 		d["bgs.preset.vivid_nature.name"] = "ألوان طبيعية نابضة";
 		d["bgs.preset.vivid_nature.desc"] = "ألوان نهارية نابضة تحسّن الطبيعة والسماء بـ Vibrance ذكي دون حرق السطوع.";
 		d["bgs.preset.coastal_morning.name"] = "صباح ساحلي مشرق";
@@ -465,6 +467,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		d["bgs.preset.matte_editorial.desc"] = "ظلال مطفية ناعمة بطابع سينمائي حديث وإضاءات دافئة مع هالة ضوئية خفيفة.";
 		d["bgs.preset.warm_mediterranean.name"] = "شمس متوسطية دافئة";
 		d["bgs.preset.warm_mediterranean.desc"] = "أجواء ظهيرة دافئة (15:30) بلمسة ذهبية طبيعية وظلال زرقاء واضحة.";
+		d["bgs.effect.bodycam.title"] = "عدسة Bodycam BGS";
 		return d;
 	}
 
@@ -734,6 +737,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		_stylizedEffect = CreateScriptComp( _root, "BgsStylizedEffect", false ) as BgsStylizedEffect;
 		_retroEffect = CreateScriptComp( _root, "BgsRetroEffect", false ) as BgsRetroEffect;
 		_visionEffect = CreateScriptComp( _root, "BgsVisionEffect", false ) as BgsVisionEffect;
+		_bodycamEffect = CreateScriptComp( _root, "BgsBodycamEffect", false ) as BgsBodycamEffect;
 
 		_cameraOverride = CreateScriptComp( _root, "BgsCameraOverride", true ) as BgsCameraOverride;
 		if ( _cameraOverride.IsValid() ) _cameraOverride.Studio = this;
@@ -1169,6 +1173,21 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 				_visionEffect.Mode = p.VisionMode;
 				_visionEffect.Gain = p.VisionGain;
 				_visionEffect.NoiseAmount = p.VisionNoise;
+				passes++;
+			}
+		}
+
+		if ( _bodycamEffect.IsValid() )
+		{
+			_bodycamEffect.Enabled = p.BodycamShaderEnabled && p.BodycamStrength > 0.001f;
+			if ( _bodycamEffect.Enabled )
+			{
+				_bodycamEffect.Strength = p.BodycamStrength;
+				_bodycamEffect.Fisheye = p.BodycamFisheye;
+				_bodycamEffect.EdgeCA = p.BodycamEdgeCA;
+				_bodycamEffect.SensorNoise = p.BodycamSensorNoise;
+				_bodycamEffect.HighlightClip = p.BodycamHighlightClip;
+				_bodycamEffect.LensVignette = p.BodycamLensVignette;
 				passes++;
 			}
 		}

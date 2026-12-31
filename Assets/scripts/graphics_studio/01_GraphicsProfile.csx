@@ -310,6 +310,15 @@ public sealed class BgsGraphicsProfile
 	public float VisionGain { get; set; } = 2.6f;
 	public float VisionNoise { get; set; } = 0.18f;
 
+	public bool BodycamShaderEnabled { get; set; } = false;
+	public float BodycamStrength { get; set; } = 1.0f;
+	public float BodycamFisheye { get; set; } = 0.34f;
+	public float BodycamEdgeCA { get; set; } = 0.48f;
+	public float BodycamSensorNoise { get; set; } = 0.24f;
+	public float BodycamHighlightClip { get; set; } = 0.40f;
+	public float BodycamLensVignette { get; set; } = 0.44f;
+	public bool BodycamHudOverlay { get; set; } = true;
+
 	// --- Module 8: Camera Pipeline & Developer Debug ---
 	public bool OverrideCamera { get; set; } = false;
 	public bool OverrideFov { get; set; } = false;
@@ -531,6 +540,15 @@ public sealed class BgsGraphicsProfile
 		copy.VisionGain = VisionGain;
 		copy.VisionNoise = VisionNoise;
 
+		copy.BodycamShaderEnabled = BodycamShaderEnabled;
+		copy.BodycamStrength = BodycamStrength;
+		copy.BodycamFisheye = BodycamFisheye;
+		copy.BodycamEdgeCA = BodycamEdgeCA;
+		copy.BodycamSensorNoise = BodycamSensorNoise;
+		copy.BodycamHighlightClip = BodycamHighlightClip;
+		copy.BodycamLensVignette = BodycamLensVignette;
+		copy.BodycamHudOverlay = BodycamHudOverlay;
+
 		copy.OverrideCamera = OverrideCamera;
 		copy.OverrideFov = OverrideFov;
 		copy.FieldOfView = FieldOfView;
@@ -718,6 +736,14 @@ public sealed class BgsGraphicsProfile
 		r.VisionStrength = LerpF( from.VisionShaderEnabled ? from.VisionStrength : 0f, to.VisionShaderEnabled ? to.VisionStrength : 0f, s );
 		r.VisionGain = LerpF( from.VisionGain, to.VisionGain, s );
 		r.VisionNoise = LerpF( from.VisionNoise, to.VisionNoise, s );
+
+		r.BodycamShaderEnabled = from.BodycamShaderEnabled || to.BodycamShaderEnabled;
+		r.BodycamStrength = LerpF( from.BodycamShaderEnabled ? from.BodycamStrength : 0f, to.BodycamShaderEnabled ? to.BodycamStrength : 0f, s );
+		r.BodycamFisheye = LerpF( from.BodycamFisheye, to.BodycamFisheye, s );
+		r.BodycamEdgeCA = LerpF( from.BodycamEdgeCA, to.BodycamEdgeCA, s );
+		r.BodycamSensorNoise = LerpF( from.BodycamSensorNoise, to.BodycamSensorNoise, s );
+		r.BodycamHighlightClip = LerpF( from.BodycamHighlightClip, to.BodycamHighlightClip, s );
+		r.BodycamLensVignette = LerpF( from.BodycamLensVignette, to.BodycamLensVignette, s );
 
 		if ( from.OverrideFov && to.OverrideFov )
 			r.FieldOfView = LerpF( from.FieldOfView, to.FieldOfView, s );

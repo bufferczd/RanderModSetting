@@ -449,8 +449,8 @@
     "ar": "واقعية Bodycam"
   },
   "preset.bodycam_realism.desc": {
-    "en": "Raw high-contrast action camera with fast auto-exposure, subtle chromatic fringe, and grain.",
-    "ar": "طابع كاميرا حركة واقعية بتعريض سريع وتباين خام وحبيبات مستشعر خفيفة."
+    "en": "Authentic Bodycam / Unrecord look: 108° fisheye lens, fast auto-exposure, blown highlights, CMOS grain, and live REC OSD.",
+    "ar": "محاكاة ألعاب Bodycam / Unrecord: عدسة Fisheye عريضة 108°، تعريض سريع، سطوع واقعي، حبيبات CMOS، وشاشة REC حية."
   },
   "preset.vivid_nature.name": {
     "en": "Vivid Natural Colors",
@@ -491,5 +491,9 @@
   "preset.warm_mediterranean.desc": {
     "en": "Sun-drenched 15:30 afternoon warmth with rich golden tones and crisp blue shadows.",
     "ar": "أجواء ظهيرة دافئة (15:30) بلمسة ذهبية طبيعية وظلال زرقاء واضحة."
+  },
+  "effect.bodycam.title": {
+    "en": "BGS Bodycam Lens",
+    "ar": "عدسة Bodycam BGS"
   }
 }

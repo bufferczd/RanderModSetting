@@ -93,6 +93,7 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	private int _lastRevision = -1;
 	private bool _built;
 	private bool _lastBuiltArabic;
+	private int _randSeed = 1337;
 
 	private Panel _navRail;
 	private Panel _quickBar;
@@ -472,7 +473,8 @@ public sealed class BgsGraphicsStudioPanel : Panel
 		_searchEntry.Text = _searchQuery;
 
 		var cats = controls.AddChild<Panel>( "bgs-cat-row" );
-		AddCatChip( cats, "all", T( "All (15+)", "الكل" ) );
+		int totalPresets = studio.GetAllPresets().Count;
+		AddCatChip( cats, "all", T( $"All ({totalPresets})", $"الكل ({totalPresets})" ) );
 		AddCatChip( cats, "performance", T( "Performance", "الأداء" ) );
 		AddCatChip( cats, "cinematic", T( "Cinematic", "سينمائي" ) );
 		AddCatChip( cats, "stylized", T( "Stylized", "فني" ) );
@@ -506,6 +508,40 @@ public sealed class BgsGraphicsStudioPanel : Panel
 				studio.MarkDirty();
 			} ) );
 		speedBtn.AddClass( "bgs-toggle-pill" );
+
+		var randBtn = opts.AddChild( new Button(
+			T( "Random", "عشوائي" ),
+			"casino",
+			() =>
+			{
+				studio.EndHoverPreview();
+				var all = studio.GetAllPresets();
+				var pool = new List<BgsPresetEntry>();
+				for ( int i = 0; i < all.Count; i++ )
+				{
+					var pe = all[i];
+					if ( pe == null || pe.Id == "map_default" || pe.Id == "dev_inspector" ) continue;
+					if ( string.Equals( pe.Id, studio.ActivePresetId, StringComparison.OrdinalIgnoreCase ) ) continue;
+					if ( !MatchesCategory( pe.Category, _categoryFilter ) ) continue;
+					pool.Add( pe );
+				}
+				if ( pool.Count == 0 )
+				{
+					for ( int i = 0; i < all.Count; i++ )
+					{
+						var pe = all[i];
+						if ( pe != null && pe.Id != "map_default" && pe.Id != "dev_inspector" )
+							pool.Add( pe );
+					}
+				}
+				if ( pool.Count > 0 )
+				{
+					_randSeed = (_randSeed * 1103515245 + 12345 + (int)(Time.Now * 100f)) & 0x7fffffff;
+					int idx = _randSeed % pool.Count;
+					studio.ApplyPreset( pool[idx].Id, true );
+				}
+			} ) );
+		randBtn.AddClass( "bgs-toggle-pill" );
 
 		_cardsHost = host.AddChild<Panel>( "bgs-preset-grid" );
 		PopulatePresetCards( _cardsHost );

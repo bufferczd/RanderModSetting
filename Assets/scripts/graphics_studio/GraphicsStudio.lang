@@ -291,5 +291,125 @@
   "preset.dev_inspector.desc": {
     "en": "Enables Performance HUD and unlocks Borealis debug visualizations.",
     "ar": "يفعّل شريط الأداء الحي وأدوات فحص محرك Borealis."
+  },
+  "preset.megamap_smart.name": {
+    "en": "Mega-Map Smart Boost",
+    "ar": "تعزيز ذكي للخرائط الكبيرة"
+  },
+  "preset.megamap_smart.desc": {
+    "en": "Sharp AgX visuals with focused near shadows, 4 local lights, and smooth distance culling.",
+    "ar": "جودة AgX حادة مع تركيز الظلال القريبة وتحديد 4 أضواء محلية وقص مسافة ناعم."
+  },
+  "preset.openworld_crisp.name": {
+    "en": "Open-World Crisp",
+    "ar": "عالم مفتوح حاد وسلس"
+  },
+  "preset.openworld_crisp.desc": {
+    "en": "Ultra-clean clarity for giant maps by skipping heavy AO while keeping crisp shadows and color.",
+    "ar": "وضوح فائق للخرائط الضخمة بتخطي الـ AO الثقيل مع الحفاظ على الظلال والألوان الحية."
+  },
+  "preset.city_light_cull.name": {
+    "en": "Dense City Optimizer",
+    "ar": "محسّن المدن المزدحمة"
+  },
+  "preset.city_light_cull.desc": {
+    "en": "Built for heavy RP/urban maps: limits local shadow lights to 3 and disables heavy probes.",
+    "ar": "مصمم لخرائط المدن الثقيلة: يقصر ظلال الأضواء المحلية على 3 ويعطل الـ Probes."
+  },
+  "preset.horizon_fog_boost.name": {
+    "en": "Horizon Fog Culler",
+    "ar": "حاجز الأفق الذكي"
+  },
+  "preset.horizon_fog_boost.desc": {
+    "en": "Sky-matched atmospheric haze hides aggressive draw-distance culling for big FPS gains.",
+    "ar": "ضباب أفق بلون السماء يخفي تقليص مسافة الرسم بواقعية لرفع كبير في الإطارات."
+  },
+  "preset.vram_clean_hd.name": {
+    "en": "Clean HD Performance",
+    "ar": "وضوح نقي عالي الأداء"
+  },
+  "preset.vram_clean_hd.desc": {
+    "en": "Zero heavy post passes (no AO/Bloom/Probes), leaving sharp AgX contrast and high FPS.",
+    "ar": "بدون تمريرات ثقيلة (لا AO ولا Bloom) مع تباين AgX حاد وأداء إطارات مرتفع."
+  },
+  "preset.nordic_winter.name": {
+    "en": "Nordic Winter",
+    "ar": "شتاء شمالي جليدي"
+  },
+  "preset.nordic_winter.desc": {
+    "en": "Crisp cold 7600K daylight, low winter sun, icy blue shadows, and frosty height mist.",
+    "ar": "نهار شتوي بارد 7600K مع شمس منخفضة وظلال جليدية وضباب بارد خفيف."
+  },
+  "preset.desert_mirage.name": {
+    "en": "Desert Mirage",
+    "ar": "سراب الصحراء الدافئ"
+  },
+  "preset.desert_mirage.desc": {
+    "en": "Warm golden ACES sunlight, sandy horizon haze, crisp shadows, and subtle film halation.",
+    "ar": "إضاءة ACES صحراوية دافئة مع ضباب أفق رملي وظلال حادة وهالة فيلمية ناعمة."
+  },
+  "preset.silent_mist.name": {
+    "en": "Silent Mist Horror",
+    "ar": "ضباب الرعب الصامت"
+  },
+  "preset.silent_mist.desc": {
+    "en": "Dense eerie pale fog, desaturated HableFilmic tones, gritty grain, and deep AO.",
+    "ar": "ضباب كثيف غامض وألوان باهتة درامية مع حبيبات فيلمية وAO عميق."
+  },
+  "preset.emerald_forest.name": {
+    "en": "Emerald Forest",
+    "ar": "غابة زمردية دافئة"
+  },
+  "preset.emerald_forest.desc": {
+    "en": "Lush vibrant greens, soft sun-scattered haze, rich ambient occlusion, and natural warmth.",
+    "ar": "ألوان طبيعية غنية وتشتيت شمس ناعم في الضباب مع دفء وAO متوازن."
+  },
+  "preset.synthwave_sunset.name": {
+    "en": "Synthwave Sunset",
+    "ar": "غروب سينثويف"
+  },
+  "preset.synthwave_sunset.desc": {
+    "en": "Electric violet/coral grading, lush neon bloom, halation glow, and subtle lens fringe.",
+    "ar": "تدرج بنفسجي ومرجاني مع توهج نيون غني وهالة ضوئية وانحراف لوني لطيف."
+  },
+  "preset.vintage_kodak.name": {
+    "en": "Kodak 35mm Film",
+    "ar": "فيلم كوداك 35mm"
+  },
+  "preset.vintage_kodak.desc": {
+    "en": "Warm analog 35mm color palette, filmic halation, fine grain, and 1.85:1 cinema framing.",
+    "ar": "ألوان فيلم 35mm كلاسيكية دافئة مع هالة ضوئية وحبيبات ناعمة وإطار سينمائي 1.85:1."
+  },
+  "preset.comic_ink.name": {
+    "en": "Graphic Novel Ink",
+    "ar": "حبر كوميكس فني"
+  },
+  "preset.comic_ink.desc": {
+    "en": "Bold ink outlines, 6-level cel shading, and punchy graphic-novel contrast.",
+    "ar": "حدود حبر بارزة وتظليل كرتوني بـ 6 مستويات مع تباين رسومي قوي."
+  },
+  "preset.tactical_nvg.name": {
+    "en": "Tactical Night Ops",
+    "ar": "رؤية ليلية تكتيكية"
+  },
+  "preset.tactical_nvg.desc": {
+    "en": "Calibrated green phosphor night-vision goggle optics ready in one click.",
+    "ar": "منظار رؤية ليلية فوسفوري مضبوط وجاهز للتفعيل بضغطة واحدة."
+  },
+  "preset.thermal_recon.name": {
+    "en": "Thermal Recon",
+    "ar": "رؤية حرارية استطلاعية"
+  },
+  "preset.thermal_recon.desc": {
+    "en": "Calibrated FLIR thermal heat-signature imaging combining luminance and depth.",
+    "ar": "تصوير حراري FLIR مضبوط يجمع سطوع المشهد وعمق الأجسام."
+  },
+  "preset.arch_viz_daylight.name": {
+    "en": "Architectural Daylight",
+    "ar": "إضاءة معمارية واقعية"
+  },
+  "preset.arch_viz_daylight.desc": {
+    "en": "Neutral 6500K AgX clarity, clean AO, soft daylight shadows, and zero artificial grain.",
+    "ar": "نقاء 6500K محايد مع AgX وAO نظيف وظلال نهارية ناعمة لعرض المباني والنماذج."
   }
 }

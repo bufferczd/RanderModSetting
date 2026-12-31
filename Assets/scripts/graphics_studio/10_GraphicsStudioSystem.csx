@@ -102,6 +102,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 	private bool _isDuplicate;
 	private bool _sceneBloomForcedOff;
 	private bool _sceneAoForcedOff;
+	private bool _fogSunFadeBlocked;
 
 	private BgsCinematicEffect _cinematicEffect;
 	private BgsStylizedEffect _stylizedEffect;
@@ -1050,6 +1051,18 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			_fog.SunLobeWidth = p.FogSunLobeWidth;
 			_fog.SunSaturation = p.FogSunSaturation;
 			_fog.SkyAffect = p.FogSkyAffect;
+			if ( !_fogSunFadeBlocked )
+			{
+				try
+				{
+					_fog.SunStartDistance = MathF.Max( p.FogStartDistance, 450f );
+					_fog.SunFadeDistance = 2400f;
+				}
+				catch ( Exception )
+				{
+					_fogSunFadeBlocked = true;
+				}
+			}
 			if ( p.FogEnabled ) passes++;
 		}
 

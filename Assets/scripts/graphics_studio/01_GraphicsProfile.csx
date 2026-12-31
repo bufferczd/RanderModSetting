@@ -220,16 +220,16 @@ public sealed class BgsGraphicsProfile
 	public bool FogEnabled { get; set; } = true;
 	public bool FogDistanceEnabled { get; set; } = true;
 	public FogMode FogDistanceMode { get; set; } = FogMode.Exponential;
-	public float FogStartDistance { get; set; } = 120.0f;
+	public float FogStartDistance { get; set; } = 600.0f;
 	public float FogEndDistance { get; set; } = 8000.0f;
-	public float FogAttenuationDistance { get; set; } = 3200.0f;
+	public float FogAttenuationDistance { get; set; } = 6500.0f;
 	public float FogFalloffExponent { get; set; } = 1.0f;
-	public float FogMaximumOpacity { get; set; } = 0.85f;
+	public float FogMaximumOpacity { get; set; } = 0.65f;
 	public bool FogHeightEnabled { get; set; } = false;
 	public float FogHeightOffset { get; set; } = 0.0f;
 	public float FogHeightGradientLength { get; set; } = 900.0f;
 	public float FogHeightExponent { get; set; } = 1.2f;
-	public BgsColorData FogHeightColor { get; set; } = new BgsColorData( 0.8f, 0.85f, 0.92f, 1f );
+	public BgsColorData FogHeightColor { get; set; } = new BgsColorData( 0.8f, 0.85f, 0.92f, 0.35f );
 	public FogColorSource FogColorSource { get; set; } = FogColorSource.SceneSky;
 	public BgsColorData FogColor { get; set; } = new BgsColorData( 0.78f, 0.84f, 0.92f, 1f );
 	public float FogSkyBlur { get; set; } = 0.65f;
@@ -237,7 +237,7 @@ public sealed class BgsGraphicsProfile
 	public float FogSunIntensity { get; set; } = 1.1f;
 	public float FogSunLobeWidth { get; set; } = 32.0f;
 	public float FogSunSaturation { get; set; } = 1.0f;
-	public float FogSkyAffect { get; set; } = 0.5f;
+	public float FogSkyAffect { get; set; } = 0.30f;
 
 	public bool OverrideVolumetricFog { get; set; } = false;
 	public float VolumetricFogStrength { get; set; } = 0.6f;

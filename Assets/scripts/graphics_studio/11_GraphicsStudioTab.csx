@@ -18,6 +18,7 @@ public sealed class BgsGraphicsStudioTab : Panel, IUtilityTab
 	{
 		AddClass( "tab" );
 		AddClass( "bgs-tab-host" );
+		StyleSheet.Load( "/ui/graphics_studio.scss" );
 	}
 
 	public override void Tick()
@@ -50,6 +51,7 @@ public sealed class BgsGraphicsStudioUtilityPage : UtilityPage
 	{
 		AddClass( "page" );
 		AddClass( "bgs-tab-host" );
+		StyleSheet.Load( "/ui/graphics_studio.scss" );
 	}
 
 	public override void Tick()
@@ -452,8 +454,9 @@ public sealed class BgsGraphicsStudioPanel : Panel
 		lbl.AddClass( "bgs-sec-title" );
 		lbl.Text = heading;
 
+		var sheetWrap = host.AddChild<Panel>( "bgs-sheet-host" );
 		var sheet = new UISheet();
-		sheet.Parent = host;
+		sheet.Parent = sheetWrap;
 		sheet.Target = sheetTarget;
 		sheet.PropertyFilter = UISheet.PropertiesAndButtons;
 		sheet.Rebuild();

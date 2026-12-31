@@ -2,6 +2,9 @@
 {
 	width: 100%;
 	height: 100%;
+	flex-grow: 1;
+	flex-shrink: 1;
+	min-height: 0;
 	flex-direction: column;
 	overflow: hidden;
 }
@@ -10,6 +13,9 @@
 {
 	width: 100%;
 	height: 100%;
+	flex-grow: 1;
+	flex-shrink: 1;
+	min-height: 0;
 	flex-direction: column;
 	overflow: hidden;
 	color: #e5eef7;
@@ -192,6 +198,8 @@
 {
 	flex-direction: column;
 	flex-grow: 1;
+	flex-shrink: 1;
+	min-height: 0;
 	gap: 6px;
 	overflow: hidden;
 }
@@ -234,9 +242,20 @@
 {
 	flex-direction: column;
 	flex-grow: 1;
+	flex-shrink: 1;
+	min-height: 0;
 	overflow-y: scroll;
+	overflow-x: hidden;
+	pointer-events: all;
 	gap: 8px;
-	padding-right: 4px;
+	padding-right: 6px;
+}
+
+.bgs-sheet-host
+{
+	flex-direction: column;
+	flex-shrink: 0;
+	padding-bottom: 24px;
 }
 
 .bgs-sec-header
@@ -347,8 +366,9 @@
 .bgs-preset-grid
 {
 	flex-direction: column;
+	flex-shrink: 0;
 	gap: 6px;
-	padding-bottom: 12px;
+	padding-bottom: 24px;
 }
 
 .bgs-preset-card

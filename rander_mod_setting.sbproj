@@ -1,0 +1,27 @@
+{
+  "Title": "Borealis Graphics Studio",
+  "Type": "addon",
+  "Org": "local",
+  "OrgTitle": null,
+  "Ident": "borealis_graphics_studio",
+  "Schema": 1,
+  "IncludeSourceFiles": false,
+  "Resources": "scripts/graphics_studio/*.csx\nscripts/graphics_studio/*.lang\nshaders/postprocess/*.shader\nui/*.scss",
+  "PublishUsedAssetsOnly": false,
+  "PackageReferences": [],
+  "EditorReferences": null,
+  "Mounts": null,
+  "IsStandaloneOnly": false,
+  "AI": {
+    "EnableMcpCommunication": true
+  },
+  "Metadata": {
+    "ParentPackage": "facepunch.sandbox",
+    "AddonTypes": [
+      "Utility",
+      "Effect",
+      "UI"
+    ],
+    "Description": "Complete real-time graphics control suite and 15 curated preset modes for s&box Sandbox powered by Borealis & Slang shaders."
+  }
+}

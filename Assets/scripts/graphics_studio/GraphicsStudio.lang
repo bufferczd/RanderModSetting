@@ -1,0 +1,295 @@
+{
+  "@prefix": "bgs",
+  "tab.title": {
+    "en": "Graphics",
+    "ar": "الرسومات"
+  },
+  "title": {
+    "en": "Borealis Graphics Studio",
+    "ar": "استوديو رسومات بورياليس"
+  },
+  "subtitle": {
+    "en": "Full Rendering Control & Presets",
+    "ar": "تحكم شامل بالرسومات وأوضاع جاهزة"
+  },
+  "utility.title": {
+    "en": "Graphics Studio",
+    "ar": "استوديو الرسومات"
+  },
+  "utility.group": {
+    "en": "Graphics",
+    "ar": "الرسومات"
+  },
+  "menubar.title": {
+    "en": "Graphics",
+    "ar": "الرسومات"
+  },
+  "menubar.reset": {
+    "en": "Restore Map Defaults",
+    "ar": "استرجاع افتراضي الخريطة"
+  },
+  "menubar.split": {
+    "en": "Before / After Split Compare",
+    "ar": "مقارنة قبل / بعد"
+  },
+  "menubar.ab_original": {
+    "en": "Preview Original Map (A/B)",
+    "ar": "معاينة أصل الخريطة (A/B)"
+  },
+  "menubar.hud": {
+    "en": "Performance HUD (FPS / ms)",
+    "ar": "عداد الأداء (FPS / ms)"
+  },
+  "menubar.lock_lighting": {
+    "en": "Keep Map Original Lighting",
+    "ar": "إبقاء إضاءة الخريطة الأصلية"
+  },
+  "menubar.favorites": {
+    "en": "Quick Presets",
+    "ar": "الأوضاع السريعة"
+  },
+  "section.presets": {
+    "en": "Presets",
+    "ar": "الأوضاع الجاهزة"
+  },
+  "section.tonemap": {
+    "en": "Tonemap & Color",
+    "ar": "التون مابنج والألوان"
+  },
+  "section.lens": {
+    "en": "Bloom & Lens",
+    "ar": "التوهج والعدسة"
+  },
+  "section.lighting": {
+    "en": "Lighting & Sky",
+    "ar": "الإضاءة والسماء"
+  },
+  "section.fog": {
+    "en": "Atmosphere & Fog",
+    "ar": "الضباب والغلاف الجوي"
+  },
+  "section.quality": {
+    "en": "Shadows & Quality",
+    "ar": "الظلال والجودة"
+  },
+  "section.shaders": {
+    "en": "Custom Shaders",
+    "ar": "الشيدرات الفنية"
+  },
+  "section.camera": {
+    "en": "Camera & Debug",
+    "ar": "الكاميرا والتشخيص"
+  },
+  "section.user_presets": {
+    "en": "My Presets & Engine",
+    "ar": "أوضاعي وإعدادات المحرك"
+  },
+  "cat.all": {
+    "en": "All",
+    "ar": "الكل"
+  },
+  "cat.performance": {
+    "en": "Performance",
+    "ar": "الأداء والجودة"
+  },
+  "cat.cinematic": {
+    "en": "Cinematic",
+    "ar": "سينمائي وجوي"
+  },
+  "cat.stylized": {
+    "en": "Stylized",
+    "ar": "فني وريترو"
+  },
+  "cat.studio": {
+    "en": "Studio & Dev",
+    "ar": "استوديو ومطور"
+  },
+  "cat.custom": {
+    "en": "Saved",
+    "ar": "المحفوظة"
+  },
+  "action.reset": {
+    "en": "Reset Map",
+    "ar": "استرجاع الخريطة"
+  },
+  "action.split": {
+    "en": "Split",
+    "ar": "مقارنة"
+  },
+  "action.ab": {
+    "en": "A/B",
+    "ar": "أصل/معدّل"
+  },
+  "action.hud": {
+    "en": "FPS",
+    "ar": "الأداء"
+  },
+  "action.save": {
+    "en": "Save Preset",
+    "ar": "حفظ كوضع"
+  },
+  "action.delete": {
+    "en": "Delete",
+    "ar": "حذف"
+  },
+  "action.export": {
+    "en": "Export Code",
+    "ar": "تصدير الكود"
+  },
+  "action.import": {
+    "en": "Import Code",
+    "ar": "استيراد الكود"
+  },
+  "action.generate_cfg": {
+    "en": "Generate Engine .cfg",
+    "ar": "توليد أوامر المحرك .cfg"
+  },
+  "action.reset_section": {
+    "en": "Reset Section",
+    "ar": "تصفير القسم"
+  },
+  "action.lang_toggle": {
+    "en": "عربي / EN",
+    "ar": "EN / عربي"
+  },
+  "effect.group": {
+    "en": "Borealis Graphics Studio",
+    "ar": "استوديو رسومات بورياليس"
+  },
+  "effect.cinematic.title": {
+    "en": "BGS Cinematic Grade",
+    "ar": "تدرج سينمائي BGS"
+  },
+  "effect.stylized.title": {
+    "en": "BGS Stylized & Outlines",
+    "ar": "أنمي وحدود فنية BGS"
+  },
+  "effect.retro.title": {
+    "en": "BGS Retro CRT / PS1",
+    "ar": "ريترو CRT / PS1"
+  },
+  "effect.vision.title": {
+    "en": "BGS Tactical Vision",
+    "ar": "رؤية ليلية وحرارية BGS"
+  },
+  "preset.map_default.name": {
+    "en": "Map Default",
+    "ar": "افتراضي الخريطة"
+  },
+  "preset.map_default.desc": {
+    "en": "Restores original map lighting, fog, camera, post-processing, and ConVars.",
+    "ar": "استرجاع كامل لإضاءة وضباب وكاميرا وتأثيرات الخريطة الأصلية."
+  },
+  "preset.borealis_ultra.name": {
+    "en": "Borealis Ultra",
+    "ar": "بورياليس فائق الواقعية"
+  },
+  "preset.borealis_ultra.desc": {
+    "en": "AgX tonemapping, Penumbra shadows, Full-Res SSR, high SSAO, and soft physical bloom.",
+    "ar": "تون مابنج AgX، ظلال Penumbra، انعكاسات SSR بدقة كاملة، وتوهج فيزيائي ناعم."
+  },
+  "preset.balanced_hd.name": {
+    "en": "Balanced HD",
+    "ar": "متوازن عالي الوضوح"
+  },
+  "preset.balanced_hd.desc": {
+    "en": "Clean AgX lighting with crisp shadows and optimal frame rate.",
+    "ar": "إضاءة AgX متوازنة مع ظلال واضحة وأداء إطارات مستقر."
+  },
+  "preset.competitive_fps.name": {
+    "en": "Competitive FPS",
+    "ar": "تنافسي — أقصى إطارات"
+  },
+  "preset.competitive_fps.desc": {
+    "en": "Disables heavy effects, SSR, and AO for maximum clarity and high FPS.",
+    "ar": "يعطل التأثيرات الثقيلة والانعكاسات لأقصى سلاسة ووضوح بصري."
+  },
+  "preset.potato_low.name": {
+    "en": "Potato Ultra-Low",
+    "ar": "للأجهزة الضعيفة جداً"
+  },
+  "preset.potato_low.desc": {
+    "en": "Aggressive LOD, minimal shadows, no post-processing, and AA disabled.",
+    "ar": "تقليل أقصى للتفاصيل والظلال وتعطيل التأثيرات لرفع الأداء للحد الأقصى."
+  },
+  "preset.hollywood_cinema.name": {
+    "en": "Hollywood Cinema",
+    "ar": "سينمائي هوليوودي"
+  },
+  "preset.hollywood_cinema.desc": {
+    "en": "ACES filmic look, anamorphic bokeh DoF, teal/orange grading, subtle grain & 2.39:1 bars.",
+    "ar": "مظهر ACES سينمائي، عزل أنامورفيك، تدرج لوني فيلمي، وأشرطة عريضة."
+  },
+  "preset.golden_hour.name": {
+    "en": "Golden Hour",
+    "ar": "الساعة الذهبية"
+  },
+  "preset.golden_hour.desc": {
+    "en": "Low warm sunset sun, glowing sun-scattered fog, and AgX golden warmth.",
+    "ar": "شمس غروب منخفضة دافئة مع تشتيت ضوء ذهبي في الضباب."
+  },
+  "preset.moody_overcast.name": {
+    "en": "Moody Overcast",
+    "ar": "غائم وممطر درامي"
+  },
+  "preset.moody_overcast.desc": {
+    "en": "Cool diffused skies, atmospheric distance & height fog, and wet reflections.",
+    "ar": "سماء باردة غائمة مع ضباب كثيف وانعكاسات واضحة."
+  },
+  "preset.moonlit_night.name": {
+    "en": "Moonlit Night",
+    "ar": "ليلي مقمر"
+  },
+  "preset.moonlit_night.desc": {
+    "en": "Deep blue moonlight, dark tinted sky, misty air, and glowing highlights.",
+    "ar": "ضوء قمر أزرق عميق، سماء ليلية، ضباب خفيف، وتوهج للمصابيح."
+  },
+  "preset.anime_cel.name": {
+    "en": "Anime / Cel",
+    "ar": "أنمي وكرتوني"
+  },
+  "preset.anime_cel.desc": {
+    "en": "Depth Sobel ink outlines, quantized shading, vibrant colors, and clean bloom.",
+    "ar": "حدود حبر Sobel مع ألوان مشرقة وتظليل كرتوني نظيف."
+  },
+  "preset.cyberpunk_neon.name": {
+    "en": "Cyberpunk Neon",
+    "ar": "سايبربانك نيون"
+  },
+  "preset.cyberpunk_neon.desc": {
+    "en": "Punchy ACES contrast, magenta/cyan grading, lush bloom, and full-res reflections.",
+    "ar": "تباين ACES قوي مع ألوان نيون وتوهج غني وانعكاسات عالية الدقة."
+  },
+  "preset.retro_crt.name": {
+    "en": "Retro PS1 / CRT",
+    "ar": "كلاسيكي PS1 / CRT"
+  },
+  "preset.retro_crt.desc": {
+    "en": "CRT curvature, scanlines, ordered Bayer dithering, color reduction, and VHS jitter.",
+    "ar": "شاشة CRT مقوسة وخطوط مسح وتقليص ألوان كلاسيكي واهتزاز VHS."
+  },
+  "preset.film_noir.name": {
+    "en": "Film Noir",
+    "ar": "نوار أبيض وأسود"
+  },
+  "preset.film_noir.desc": {
+    "en": "High-contrast monochrome ACES, crushed shadows, heavy film grain, and vignette.",
+    "ar": "أبيض وأسود عالي التباين مع حبيبات فيلمية وإطار درامي."
+  },
+  "preset.studio_showcase.name": {
+    "en": "Studio Showcase",
+    "ar": "استوديو عرض واقعي"
+  },
+  "preset.studio_showcase.desc": {
+    "en": "Color-accurate 6500K AgX, full SSR, clean shadows, and auto-focus DoF for showcases.",
+    "ar": "ألوان محايدة 6500K مع أعلى جودة ظلال وانعكاسات وعزل تلقائي لعرض النماذج."
+  },
+  "preset.dev_inspector.name": {
+    "en": "Renderer Inspector",
+    "ar": "وضع المطور والتشخيص"
+  },
+  "preset.dev_inspector.desc": {
+    "en": "Enables Performance HUD and unlocks Borealis debug visualizations.",
+    "ar": "يفعّل شريط الأداء الحي وأدوات فحص محرك Borealis."
+  }
+}

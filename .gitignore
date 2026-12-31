@@ -1,0 +1,7 @@
+.sbox/
+.vscode/
+*.vmat_c
+*.vtex_c
+*.shader_c
+*.lang_c
+*.vmdl_c

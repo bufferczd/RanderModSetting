@@ -34,6 +34,8 @@ public sealed class BgsSceneAtmosphereBridge
 	private Material _atmoSkyMat;
 	private bool _atmoSkyMatChecked;
 	private bool _nativeSkyBlocked;
+	private bool _matSetBlocked;
+	private bool _skyAttrBlocked;
 	private bool _dynamicSkyActive;
 	private readonly List<BgsNativeSkyBackup> _savedNativeSkies = new();
 	private GameObject _fallbackSkyGo;
@@ -253,7 +255,7 @@ public sealed class BgsSceneAtmosphereBridge
 				new Color( 0.085f, 0.110f, 0.215f ), // 19:15 Dusk
 				new Color( 0.025f, 0.040f, 0.085f )  // 21:15 Night
 			);
-			CurrentFogOpacity = EvalFloat24( h, 0.58f, 0.48f, 0.42f, 0.32f, 0.28f, 0.44f, 0.50f, 0.58f );
+			CurrentFogOpacity = EvalFloat24( h, 0.34f, 0.30f, 0.28f, 0.22f, 0.18f, 0.30f, 0.32f, 0.34f );
 			dnSkyTint = EvalColor24( h,
 				new Color( 0.06f, 0.09f, 0.18f ),
 				new Color( 0.18f, 0.21f, 0.38f ),
@@ -409,7 +411,7 @@ public sealed class BgsSceneAtmosphereBridge
 		bool useDynamicSky = !lockMapLighting && p.DayNightAffectSky && (applyDayNight || applyLighting);
 		if ( useDynamicSky )
 		{
-			ApplyDynamicSky( snap, scene );
+			ApplyDynamicSky( p, snap, scene );
 		}
 		else if ( _dynamicSkyActive )
 		{
@@ -830,13 +832,31 @@ public sealed class BgsSceneAtmosphereBridge
 		return _atmoSkyMat;
 	}
 
-	private void ApplyDynamicSky( BgsSceneSnapshot snap, Scene scene )
+	private void ApplyDynamicSky( BgsGraphicsProfile p, BgsSceneSnapshot snap, Scene scene )
 	{
 		var mat = GetAtmosphereSkyMaterial();
 		if ( mat == null )
 		{
-			LogSkyDiag( "mat=NULL (failed to load atmosphere_sky)" );
+			LogSkyDiag( "mat=NULL (failed to load bgs_dynamic_sky)" );
 			return;
+		}
+
+		Vector4 skyParams;
+		Vector4 skyMood;
+		ComputeSkyShaderParams( p, out skyParams, out skyMood );
+
+		bool matOk = false;
+		if ( !_matSetBlocked )
+		{
+			try
+			{
+				SetMaterialSkyParamsCore( mat, skyParams, skyMood );
+				matOk = true;
+			}
+			catch ( Exception )
+			{
+				_matSetBlocked = true;
+			}
 		}
 
 		int compSwapped = 0;
@@ -852,6 +872,7 @@ public sealed class BgsSceneAtmosphereBridge
 		}
 
 		int nativeSwapped = 0;
+		bool attrOk = false;
 		if ( !_nativeSkyBlocked && scene != null )
 		{
 			try
@@ -862,13 +883,117 @@ public sealed class BgsSceneAtmosphereBridge
 			{
 				_nativeSkyBlocked = true;
 			}
+			if ( !_skyAttrBlocked && _savedNativeSkies.Count > 0 )
+			{
+				try
+				{
+					ApplyNativeSkyAttributesCore( skyParams, skyMood );
+					attrOk = true;
+				}
+				catch ( Exception )
+				{
+					_skyAttrBlocked = true;
+				}
+			}
 		}
 
 		bool useFallback = (compSwapped == 0 && nativeSwapped == 0);
 		SetFallbackSky2D( scene, mat, useFallback );
 		_dynamicSkyActive = true;
 
-		LogSkyDiag( $"active=1|src={_atmoSkySource}|comp={compSwapped}|native={nativeSwapped}|fallback={useFallback}|nativeBlocked={_nativeSkyBlocked}" );
+		LogSkyDiag( $"active=1|src={_atmoSkySource}|matSet={matOk}|attrSet={attrOk}|comp={compSwapped}|native={nativeSwapped}|fb={useFallback}" );
+	}
+
+	private void ComputeSkyShaderParams( BgsGraphicsProfile p, out Vector4 skyParams, out Vector4 skyMood )
+	{
+		float nightAmt = 0.0f;
+		float cloudCov = 0.34f;
+		float overcast = 0.0f;
+		float hazeAmt = 0.16f;
+		float moodR = 1.0f;
+		float moodG = 1.0f;
+		float moodB = 1.0f;
+		float starBoost = 1.0f;
+
+		if ( p != null && p.DayNightMode )
+		{
+			float h = _cycleHours;
+			float sunElev = MathF.Sin( (h - 6.0f) * (MathF.PI / 12.0f) ) * 68.0f;
+			// Smooth physical twilight transition between +4 deg and -7 deg sun elevation
+			nightAmt = 1.0f - Smooth01( (sunElev + 7.0f) / 11.0f );
+			cloudCov = 0.34f;
+			hazeAmt = 0.18f;
+		}
+		else if ( p != null )
+		{
+			// Explicit manual lighting: only treat dim cold moonlight as Night
+			bool isManualNight = (p.SunIntensity <= 0.50f && p.SunTemperatureK >= 8600f);
+			nightAmt = isManualNight ? 1.0f : 0.0f;
+		}
+
+		string pid = (p != null && p.PresetId != null) ? p.PresetId : "";
+		if ( pid == "coastal_morning" )
+		{
+			cloudCov = 0.30f; hazeAmt = 0.14f;
+		}
+		else if ( pid == "warm_mediterranean" )
+		{
+			cloudCov = 0.22f; hazeAmt = 0.10f; moodR = 1.02f; moodG = 1.00f; moodB = 0.96f;
+		}
+		else if ( pid == "golden_hour" )
+		{
+			nightAmt = 0.0f; cloudCov = 0.42f; hazeAmt = 0.24f; moodR = 1.06f; moodG = 0.96f; moodB = 0.86f;
+		}
+		else if ( pid == "twilight_blue_hour" )
+		{
+			nightAmt = 0.78f; cloudCov = 0.28f; hazeAmt = 0.18f; starBoost = 0.88f;
+		}
+		else if ( pid == "moonlit_night" )
+		{
+			nightAmt = 1.0f; cloudCov = 0.24f; overcast = 0.0f; hazeAmt = 0.10f; starBoost = 1.18f;
+		}
+		else if ( pid == "moody_overcast" )
+		{
+			nightAmt = 0.0f; cloudCov = 0.90f; overcast = 0.88f; hazeAmt = 0.30f; starBoost = 0.0f;
+		}
+		else if ( pid == "nordic_winter" )
+		{
+			nightAmt = 0.0f; cloudCov = 0.44f; overcast = 0.16f; hazeAmt = 0.16f; moodR = 0.92f; moodG = 0.98f; moodB = 1.06f; starBoost = 0.0f;
+		}
+		else if ( pid == "desert_mirage" )
+		{
+			nightAmt = 0.0f; cloudCov = 0.14f; overcast = 0.0f; hazeAmt = 0.34f; moodR = 1.08f; moodG = 0.99f; moodB = 0.84f;
+		}
+		else if ( pid == "emerald_forest" )
+		{
+			nightAmt = 0.0f; cloudCov = 0.38f; overcast = 0.04f; hazeAmt = 0.14f; moodR = 0.97f; moodG = 1.02f; moodB = 0.97f;
+		}
+		else if ( pid == "silent_mist" )
+		{
+			nightAmt = 0.0f; cloudCov = 0.92f; overcast = 0.94f; hazeAmt = 0.45f; starBoost = 0.0f;
+		}
+
+		skyParams = new Vector4( nightAmt, cloudCov, overcast, hazeAmt );
+		skyMood = new Vector4( moodR, moodG, moodB, starBoost );
+	}
+
+	private void SetMaterialSkyParamsCore( Material mat, Vector4 skyParams, Vector4 skyMood )
+	{
+		mat.Set( "BgsSkyParams", skyParams );
+		mat.Set( "BgsSkyMood", skyMood );
+	}
+
+	private void ApplyNativeSkyAttributesCore( Vector4 skyParams, Vector4 skyMood )
+	{
+		for ( int i = 0; i < _savedNativeSkies.Count; i++ )
+		{
+			var item = _savedNativeSkies[i];
+			if ( item != null && item.Target != null && item.Target.Attributes != null )
+			{
+				item.Target.Attributes.Set( "BgsSkyParams", skyParams );
+				item.Target.Attributes.Set( "BgsSkyMood", skyMood );
+			}
+		}
 	}
 
 	public void RestoreDynamicSky( BgsSceneSnapshot snap, Scene scene )

@@ -914,11 +914,11 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		_fog.FogEnabled = true;
 		_fog.DistanceEnabled = true;
 		_fog.HeightEnabled = false;
-		_fog.StartDistance = 950f;
-		_fog.DistanceRange = new Vector2( 950f, 9500f );
+		_fog.StartDistance = 1750f;
+		_fog.DistanceRange = new Vector2( 1750f, 15500f );
 		_fog.MaximumOpacity = _atmosphere.CurrentFogOpacity;
 		_fog.HeightColor = _atmosphere.CurrentFogColor;
-		_fog.SkyAffect = 0.25f;
+		_fog.SkyAffect = 0.08f;
 		_fog.SunLightingEnabled = false;
 	}
 

@@ -5,7 +5,9 @@ using Sandbox.Rendering;
 
 public enum BgsPresetCategory
 {
+	Realism,
 	Performance,
+	Atmosphere,
 	Cinematic,
 	Stylized,
 	Studio,

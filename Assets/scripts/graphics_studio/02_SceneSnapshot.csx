@@ -36,6 +36,7 @@ public sealed class BgsAmbientLightSnapshot
 public sealed class BgsSkyBoxSnapshot
 {
 	public SkyBox2D Target;
+	public Material SkyMaterial;
 	public Color Tint;
 	public bool SkyIndirectLighting;
 }
@@ -191,6 +192,7 @@ public sealed class BgsSceneSnapshot
 		}
 		foreach ( var sky in scene.GetAllComponents<SkyBox2D>() )
 		{
+			if ( !sky.IsValid() || (sky.GameObject.IsValid() && sky.GameObject.Name == "BGS_DynamicAtmosphereSky") ) continue;
 			if ( !sky.IsValid() ) continue;
 			bool exists = false;
 			for ( int i = 0; i < SkyBoxes.Count; i++ )
@@ -202,6 +204,7 @@ public sealed class BgsSceneSnapshot
 				SkyBoxes.Add( new BgsSkyBoxSnapshot
 				{
 					Target = sky,
+				SkyMaterial = sky.SkyMaterial,
 					Tint = sky.Tint,
 					SkyIndirectLighting = sky.SkyIndirectLighting
 				} );
@@ -309,10 +312,12 @@ public sealed class BgsSceneSnapshot
 		SkyBoxes.Clear();
 		foreach ( var sky in scene.GetAllComponents<SkyBox2D>() )
 		{
+			if ( !sky.IsValid() || (sky.GameObject.IsValid() && sky.GameObject.Name == "BGS_DynamicAtmosphereSky") ) continue;
 			if ( !sky.IsValid() ) continue;
 			SkyBoxes.Add( new BgsSkyBoxSnapshot
 			{
 				Target = sky,
+				SkyMaterial = sky.SkyMaterial,
 				Tint = sky.Tint,
 				SkyIndirectLighting = sky.SkyIndirectLighting
 			} );
@@ -432,6 +437,7 @@ public sealed class BgsSceneSnapshot
 		foreach ( var s in SkyBoxes )
 		{
 			if ( !s.Target.IsValid() ) continue;
+			if ( s.SkyMaterial != null && s.Target.SkyMaterial != s.SkyMaterial ) s.Target.SkyMaterial = s.SkyMaterial;
 			s.Target.Tint = s.Tint;
 			s.Target.SkyIndirectLighting = s.SkyIndirectLighting;
 		}

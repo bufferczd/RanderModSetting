@@ -96,6 +96,7 @@ public sealed class BgsGraphicsStudioPanel : Panel
 	private bool _built;
 	private bool _lastBuiltArabic;
 	private int _randSeed = 1337;
+	private int _sortMode = 0; // 0=Curated, 1=A-Z, 2=Favorites, 3=Fastest
 
 	private Panel _navRail;
 	private Panel _quickBar;
@@ -430,6 +431,44 @@ public sealed class BgsGraphicsStudioPanel : Panel
 			case BgsUiSection.LightingSky:
 				_lightingSheet = new BgsLightingSkySheet();
 				_lightingSheet.LoadFrom( studio.ActiveProfile );
+				if ( studio.Config.LockMapLighting )
+				{
+					var unlockBtn = _contentHost.AddChild( new Button(
+						T( "Map Lighting is LOCKED — Click to Unlock Sun & 24h Cycle", "إضاءة الخريطة مقفولة — اضغط هنا لفك قفل الشمس ودورة 24 ساعة" ),
+						"lock_open",
+						() =>
+						{
+							studio.Config.LockMapLighting = false;
+							studio.MarkDirty();
+							RebuildSection();
+						} ) );
+					unlockBtn.AddClass( "bgs-warn-banner" );
+				}
+				var todBar = _contentHost.AddChild<Panel>( "bgs-preset-options" );
+				todBar.AddClass( "bgs-tod-bar" );
+				AddTodQuickButton( todBar, studio, T( "Dawn 06:30", "فجر 06:30" ), 6.5f );
+				AddTodQuickButton( todBar, studio, T( "Noon 12:30", "ظهر 12:30" ), 12.5f );
+				AddTodQuickButton( todBar, studio, T( "Sunset 17:30", "غروب 17:30" ), 17.5f );
+				AddTodQuickButton( todBar, studio, T( "Night 23:00", "ليل 23:00" ), 23.0f );
+				bool cyclePlaying = studio.ActiveProfile.DayNightMode && studio.ActiveProfile.SunCycleEnabled;
+				var playCycleBtn = todBar.AddChild( new Button(
+					cyclePlaying ? T( "Pause Cycle", "إيقاف الدورة" ) : T( "Play 24h Cycle", "تشغيل دورة 24h" ),
+					cyclePlaying ? "pause" : "play_arrow",
+					() =>
+					{
+						studio.Config.LockMapLighting = false;
+						bool nowPlaying = !(studio.ActiveProfile.DayNightMode && studio.ActiveProfile.SunCycleEnabled);
+						studio.ActiveProfile.DayNightMode = true;
+						studio.ActiveProfile.SunCycleEnabled = nowPlaying;
+						if ( studio.ActiveProfile.SunCycleSpeed < 0.5f ) studio.ActiveProfile.SunCycleSpeed = 6.0f;
+						studio.ActiveProfile.DayNightAffectSky = true;
+						studio.ActiveProfile.DayNightMoonlight = true;
+						_lightingSheet.LoadFrom( studio.ActiveProfile );
+						studio.MarkDirty();
+						RebuildSection();
+					} ) );
+				playCycleBtn.AddClass( "bgs-toggle-pill" );
+				if ( cyclePlaying ) playCycleBtn.AddClass( "active" );
 				BuildSheetSection( _contentHost, _lightingSheet, T( "Sun, Time of Day, Skybox, DDGI & Probes", "الشمس، الوقت، السماء، و DDGI" ) + $"  [Sun:{studio.Snapshot.DirectionalLights.Count} • DDGI:{studio.Snapshot.IndirectVolumes.Count} • Probes:{studio.Snapshot.EnvmapProbes.Count}]" );
 				break;
 			case BgsUiSection.AtmosphereFog:
@@ -487,13 +526,29 @@ public sealed class BgsGraphicsStudioPanel : Panel
 		_searchEntry.Text = _searchQuery;
 
 		var cats = controls.AddChild<Panel>( "bgs-cat-row" );
-		int totalPresets = studio.GetAllPresets().Count;
-		AddCatChip( cats, "all", T( $"All ({totalPresets})", $"الكل ({totalPresets})" ) );
-		AddCatChip( cats, "performance", T( "Performance", "الأداء" ) );
-		AddCatChip( cats, "cinematic", T( "Cinematic", "سينمائي" ) );
-		AddCatChip( cats, "stylized", T( "Stylized", "فني" ) );
-		AddCatChip( cats, "studio", T( "Studio", "استوديو" ) );
-		AddCatChip( cats, "custom", T( "Saved", "محفوظ" ) );
+		var allForCounts = studio.GetAllPresets();
+		int cAll = allForCounts.Count;
+		int cReal = 0, cPerf = 0, cAtmo = 0, cCine = 0, cStyl = 0, cStud = 0, cCust = 0;
+		for ( int ci = 0; ci < allForCounts.Count; ci++ )
+		{
+			var ce = allForCounts[ci];
+			if ( ce == null ) continue;
+			if ( ce.Category == BgsPresetCategory.Realism ) cReal++;
+			else if ( ce.Category == BgsPresetCategory.Performance ) cPerf++;
+			else if ( ce.Category == BgsPresetCategory.Atmosphere ) cAtmo++;
+			else if ( ce.Category == BgsPresetCategory.Cinematic ) cCine++;
+			else if ( ce.Category == BgsPresetCategory.Stylized ) cStyl++;
+			else if ( ce.Category == BgsPresetCategory.Studio ) cStud++;
+			else if ( ce.Category == BgsPresetCategory.Custom ) cCust++;
+		}
+		AddCatChip( cats, "all", T( $"All ({cAll})", $"الكل ({cAll})" ) );
+		AddCatChip( cats, "realism", T( $"Realism ({cReal})", $"واقعي ({cReal})" ) );
+		AddCatChip( cats, "perf", T( $"Performance ({cPerf})", $"الأداء ({cPerf})" ) );
+		AddCatChip( cats, "atmo", T( $"Weather & Time ({cAtmo})", $"الطقس والوقت ({cAtmo})" ) );
+		AddCatChip( cats, "cine", T( $"Cinematic ({cCine})", $"سينمائي ({cCine})" ) );
+		AddCatChip( cats, "style", T( $"Stylized ({cStyl})", $"فني ({cStyl})" ) );
+		AddCatChip( cats, "studio", T( $"Studio ({cStud})", $"استوديو ({cStud})" ) );
+		AddCatChip( cats, "custom", T( $"Saved ({cCust})", $"محفوظ ({cCust})" ) );
 
 		// Blend Options Row
 		var opts = controls.AddChild<Panel>( "bgs-blend-row" );
@@ -556,6 +611,21 @@ public sealed class BgsGraphicsStudioPanel : Panel
 				}
 			} ) );
 		randBtn.AddClass( "bgs-toggle-pill" );
+
+		string sortLabel = _sortMode == 1 ? T( "Sort: A-Z", "فرز: أبجدي" )
+			: (_sortMode == 2 ? T( "Sort: Favorites", "فرز: المفضلة" )
+			: (_sortMode == 3 ? T( "Sort: Fastest", "فرز: الأسرع" )
+			: T( "Sort: Curated", "فرز: مصنّف" )));
+		var sortBtn = opts.AddChild( new Button(
+			sortLabel,
+			"sort",
+			() =>
+			{
+				_sortMode = (_sortMode + 1) % 4;
+				RebuildSection();
+			} ) );
+		sortBtn.AddClass( "bgs-toggle-pill" );
+		if ( _sortMode != 0 ) sortBtn.AddClass( "active" );
 
 		_cardsHost = host.AddChild<Panel>( "bgs-preset-grid" );
 		PopulatePresetCards( _cardsHost );
@@ -654,15 +724,90 @@ public sealed class BgsGraphicsStudioPanel : Panel
 
 	private static bool MatchesCategory( BgsPresetCategory cat, string filter )
 	{
-		switch ( filter )
+		if ( filter == "all" ) return true;
+		if ( filter == "realism" ) return cat == BgsPresetCategory.Realism;
+		if ( filter == "perf" ) return cat == BgsPresetCategory.Performance;
+		if ( filter == "atmo" ) return cat == BgsPresetCategory.Atmosphere;
+		if ( filter == "cine" ) return cat == BgsPresetCategory.Cinematic;
+		if ( filter == "style" ) return cat == BgsPresetCategory.Stylized;
+		if ( filter == "studio" ) return cat == BgsPresetCategory.Studio;
+		if ( filter == "custom" ) return cat == BgsPresetCategory.Custom;
+		return true;
+	}
+
+	private string GetCategoryHeaderText( BgsPresetCategory cat )
+	{
+		if ( cat == BgsPresetCategory.Realism ) return T( "Realism & Natural Colors", "واقعي وألوان طبيعية" );
+		if ( cat == BgsPresetCategory.Performance ) return T( "Performance & Large-Map Boost", "الأداء وتحسين الخرائط الكبيرة" );
+		if ( cat == BgsPresetCategory.Atmosphere ) return T( "Weather & 24h Time of Day", "الطقس ودورة الـ 24 ساعة" );
+		if ( cat == BgsPresetCategory.Cinematic ) return T( "Cinematic & Film", "سينمائي وأفلام" );
+		if ( cat == BgsPresetCategory.Stylized ) return T( "Stylized & Creative", "فني وإبداعي" );
+		if ( cat == BgsPresetCategory.Studio ) return T( "Studio, Optics & Tools", "استوديو، تصوير وأدوات" );
+		return T( "Saved Presets", "الأوضاع المحفوظة" );
+	}
+
+	private List<BgsPresetEntry> SortPresetsForUi( BgsGraphicsStudioSystem studio, List<BgsPresetEntry> source )
+	{
+		var list = new List<BgsPresetEntry>( source.Count );
+		for ( int i = 0; i < source.Count; i++ )
 		{
-			case "performance": return cat == BgsPresetCategory.Performance;
-			case "cinematic": return cat == BgsPresetCategory.Cinematic;
-			case "stylized": return cat == BgsPresetCategory.Stylized;
-			case "studio": return cat == BgsPresetCategory.Studio;
-			case "custom": return cat == BgsPresetCategory.Custom;
-			default: return true;
+			if ( source[i] != null ) list.Add( source[i] );
 		}
+		if ( _sortMode == 0 ) return list;
+
+		for ( int i = 1; i < list.Count; i++ )
+		{
+			var key = list[i];
+			int j = i - 1;
+			while ( j >= 0 && ComparePresetsForSort( studio, list[j], key ) > 0 )
+			{
+				list[j + 1] = list[j];
+				j--;
+			}
+			list[j + 1] = key;
+		}
+		return list;
+	}
+
+	private int ComparePresetsForSort( BgsGraphicsStudioSystem studio, BgsPresetEntry a, BgsPresetEntry b )
+	{
+		if ( _sortMode == 1 )
+		{
+			string na = (a.Profile != null && !string.IsNullOrEmpty( a.Profile.Name )) ? a.Profile.Name : (a.Id ?? "");
+			string nb = (b.Profile != null && !string.IsNullOrEmpty( b.Profile.Name )) ? b.Profile.Name : (b.Id ?? "");
+			return string.Compare( na, nb, StringComparison.OrdinalIgnoreCase );
+		}
+		if ( _sortMode == 2 )
+		{
+			bool fa = studio.IsFavorite( a.Id );
+			bool fb = studio.IsFavorite( b.Id );
+			if ( fa != fb ) return fa ? -1 : 1;
+			return 0;
+		}
+		if ( _sortMode == 3 )
+		{
+			int sa = BgsPresetCatalog.GetPerformanceScore( a );
+			int sb = BgsPresetCatalog.GetPerformanceScore( b );
+			if ( sa != sb ) return sa < sb ? -1 : 1;
+			return 0;
+		}
+		return 0;
+	}
+
+	private void AddTodQuickButton( Panel bar, BgsGraphicsStudioSystem studio, string label, float hours )
+	{
+		var b = bar.AddChild( new Button( label, "", () =>
+		{
+			studio.Config.LockMapLighting = false;
+			studio.ActiveProfile.DayNightMode = true;
+			studio.ActiveProfile.TimeOfDayHours = hours;
+			studio.ActiveProfile.DayNightAffectSky = true;
+			studio.ActiveProfile.DayNightMoonlight = true;
+			_lightingSheet.LoadFrom( studio.ActiveProfile );
+			studio.MarkDirty();
+			RebuildSection();
+		} ) );
+		b.AddClass( "bgs-toggle-pill" );
 	}
 
 	private void BuildUserPresetsAndEngineGuide( Panel host )
@@ -1136,6 +1281,9 @@ public sealed class BgsLightingSkySheet
 	[Property, Group( nameof( DayNightMode ) ), Title( "Cycle Speed (deg/s)" ), Range( 0.2f, 30f ), Step( 0.2f )]
 	public float SunCycleSpeed { get; set; }
 
+	[Property, Group( nameof( DayNightMode ) ), Title( "Orbit Compass Direction (Yaw)" ), Range( 0f, 360f ), Step( 1f )]
+	public float DayNightOrbitYaw { get; set; }
+
 	[Property, Group( nameof( DayNightMode ) ), Title( "Moonlight Shadows at Night" )]
 	public bool DayNightMoonlight { get; set; }
 
@@ -1218,6 +1366,7 @@ public sealed class BgsLightingSkySheet
 		TimeOfDayHours = p.TimeOfDayHours;
 		SunCycleEnabled = p.SunCycleEnabled;
 		SunCycleSpeed = p.SunCycleSpeed;
+		DayNightOrbitYaw = p.SunYaw;
 		DayNightMoonlight = p.DayNightMoonlight;
 		DayNightAffectSky = p.DayNightAffectSky;
 		OverrideLighting = p.OverrideLighting;
@@ -1250,16 +1399,27 @@ public sealed class BgsLightingSkySheet
 		if ( p == null ) return false;
 		bool changed = false;
 
-		if ( p.DayNightMode != DayNightMode ) { p.DayNightMode = DayNightMode; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.TimeOfDayHours, TimeOfDayHours ) ) { p.TimeOfDayHours = TimeOfDayHours; changed = true; }
-		if ( p.SunCycleEnabled != SunCycleEnabled ) { p.SunCycleEnabled = SunCycleEnabled; changed = true; }
+		bool dnEdited = false;
+		bool manualSunEdited = false;
+
+		if ( p.DayNightMode != DayNightMode ) { p.DayNightMode = DayNightMode; if ( DayNightMode ) dnEdited = true; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.TimeOfDayHours, TimeOfDayHours ) ) { p.TimeOfDayHours = TimeOfDayHours; p.DayNightMode = true; DayNightMode = true; dnEdited = true; changed = true; }
+		if ( p.SunCycleEnabled != SunCycleEnabled ) { p.SunCycleEnabled = SunCycleEnabled; if ( SunCycleEnabled ) { p.DayNightMode = true; DayNightMode = true; dnEdited = true; } changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunCycleSpeed, SunCycleSpeed ) ) { p.SunCycleSpeed = SunCycleSpeed; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.SunYaw, DayNightOrbitYaw ) ) { p.SunYaw = DayNightOrbitYaw; SunYaw = DayNightOrbitYaw; p.DayNightMode = true; DayNightMode = true; dnEdited = true; changed = true; }
 		if ( p.DayNightMoonlight != DayNightMoonlight ) { p.DayNightMoonlight = DayNightMoonlight; changed = true; }
 		if ( p.DayNightAffectSky != DayNightAffectSky ) { p.DayNightAffectSky = DayNightAffectSky; changed = true; }
 
-		if ( p.OverrideLighting != OverrideLighting ) { p.OverrideLighting = OverrideLighting; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.SunPitch, SunPitch ) ) { p.SunPitch = SunPitch; changed = true; }
-		if ( BgsSheetSync.FloatChanged( p.SunYaw, SunYaw ) ) { p.SunYaw = SunYaw; changed = true; }
+		if ( p.OverrideLighting != OverrideLighting ) { p.OverrideLighting = OverrideLighting; if ( OverrideLighting ) manualSunEdited = true; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.SunPitch, SunPitch ) ) { p.SunPitch = SunPitch; p.OverrideLighting = true; OverrideLighting = true; manualSunEdited = true; changed = true; }
+		if ( BgsSheetSync.FloatChanged( p.SunYaw, SunYaw ) ) { p.SunYaw = SunYaw; DayNightOrbitYaw = SunYaw; if ( !p.DayNightMode ) { p.OverrideLighting = true; OverrideLighting = true; manualSunEdited = true; } changed = true; }
+
+		// Auto-resolve conflict: editing Manual Sun Pitch disables 24h override so sliders always move the sun immediately
+		if ( manualSunEdited && !dnEdited && p.DayNightMode )
+		{
+			p.DayNightMode = false;
+			DayNightMode = false;
+		}
 		if ( BgsSheetSync.FloatChanged( p.SunIntensity, SunIntensity ) ) { p.SunIntensity = SunIntensity; changed = true; }
 		if ( BgsSheetSync.FloatChanged( p.SunTemperatureK, SunTemperatureK ) ) { p.SunTemperatureK = SunTemperatureK; changed = true; }
 		if ( BgsSheetSync.ColorChanged( p.SunColor, SunColor ) ) { p.SunColor = BgsColorData.FromColor( SunColor ); changed = true; }

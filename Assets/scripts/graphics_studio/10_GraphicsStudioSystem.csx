@@ -857,7 +857,8 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 		{
 			Snapshot.RestoreDirectionalLights();
 			Snapshot.RestoreLocalLights();
-			Snapshot.RestoreAmbientAndSky();
+			if ( _atmosphere != null ) _atmosphere.RestoreDynamicSky( Snapshot, Scene );
+		Snapshot.RestoreAmbientAndSky();
 			Snapshot.RestoreIndirectVolumes();
 			Snapshot.RestoreEnvmapProbes();
 			Snapshot.RestoreSceneBlooms();
@@ -866,6 +867,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			Snapshot.RestoreConVars();
 			_sceneBloomForcedOff = false;
 			_sceneAoForcedOff = false;
+			_atmosphere.RestoreDynamicSky( Snapshot, Scene );
 			_atmosphere.ResetTracking();
 			_lastAppliedConVarHash = 0;
 			ActivePassCount = 0;
@@ -876,7 +878,9 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			var p = EffectiveProfile;
 			ApplyPostProcessComponents( p );
 			if ( Time.Now >= _nextLightSyncTime ) { _nextLightSyncTime = Time.Now + 0.5f; Snapshot.SyncSceneLights( Scene, _root ); }
-			_atmosphere.Apply( p, Snapshot, Config.LockMapLighting, Time.Delta, Scene );
+			float cycleDt = Time.Delta > 0.00001f ? Time.Delta : 0.016f;
+			if ( cycleDt > 0.1f ) cycleDt = 0.1f;
+			_atmosphere.Apply( p, Snapshot, Config.LockMapLighting, cycleDt, Scene );
 			CurrentTimeOfDayHours = _atmosphere.CurrentTimeOfDayHours;
 			IsDayNightActive = _atmosphere.IsDayNightActive;
 

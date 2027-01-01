@@ -25,6 +25,22 @@ public sealed class BgsSceneAtmosphereBridge
 	private bool _dayNightInitialized;
 	private float _cycleHours = 12.0f;
 	private float _lastProfileHours = -1.0f;
+	private sealed class BgsNativeSkyBackup
+	{
+		public SceneSkyBox Target;
+		public Material OriginalMaterial;
+	}
+
+	private Material _atmoSkyMat;
+	private bool _atmoSkyMatChecked;
+	private bool _nativeSkyBlocked;
+	private bool _dynamicSkyActive;
+	private readonly List<BgsNativeSkyBackup> _savedNativeSkies = new();
+	private GameObject _fallbackSkyGo;
+	private SkyBox2D _fallbackSkyComp;
+	private string _lastSkyDiag = "";
+	private float _nextSunDiagTime;
+	private string _lastSunDiag = "";
 
 	public float CurrentTimeOfDayHours { get; set; } = 12.0f;
 	public bool IsDayNightActive { get; set; }
@@ -88,7 +104,49 @@ public sealed class BgsSceneAtmosphereBridge
 	{
 		if ( snap == null || !snap.Captured ) return;
 
+		// Auto-resync directional lights if map changed or lights spawned late
+		if ( scene != null )
+		{
+			bool needsLightResync = snap.DirectionalLights.Count == 0;
+			if ( !needsLightResync )
+			{
+				for ( int i = 0; i < snap.DirectionalLights.Count; i++ )
+				{
+					if ( snap.DirectionalLights[i] == null || !snap.DirectionalLights[i].Target.IsValid() )
+					{
+						needsLightResync = true;
+						break;
+					}
+				}
+			}
+			if ( needsLightResync ) snap.SyncSceneLights( scene );
+		}
+
 		bool applyDayNight = p.DayNightMode && !lockMapLighting;
+		if ( (p.DayNightMode || p.OverrideLighting) && lockMapLighting && Time.Now >= _nextSunDiagTime )
+		{
+			_nextSunDiagTime = Time.Now + 3.0f;
+			if ( _lastSunDiag != "LOCKED" )
+			{
+				_lastSunDiag = "LOCKED";
+				Log.Info( "[BGS] Sun Engine: BLOCKED by LockMapLighting (turn off Lock Light)" );
+			}
+		}
+		DirectionalLight primarySun = null;
+		for ( int si = 0; si < snap.DirectionalLights.Count; si++ )
+		{
+			var se = snap.DirectionalLights[si];
+			if ( se != null && se.Target.IsValid() )
+			{
+				if ( primarySun == null || se.Target.Enabled ) primarySun = se.Target;
+			}
+		}
+		string prevRot = "none";
+		if ( primarySun.IsValid() )
+		{
+			var pa = primarySun.WorldRotation.Angles();
+			prevRot = $"{pa.pitch:0.0},{pa.yaw:0.0}";
+		}
 		bool applyLighting = (p.OverrideLighting || p.DayNightMode) && !lockMapLighting;
 		IsDayNightActive = applyDayNight;
 
@@ -209,7 +267,9 @@ public sealed class BgsSceneAtmosphereBridge
 			{
 				var entry = snap.DirectionalLights[i];
 				if ( entry == null || !entry.Target.IsValid() ) continue;
+				if ( !entry.Target.Enabled && snap.DirectionalLights.Count == 1 && effectiveIntensity > 0.001f ) entry.Target.Enabled = true;
 				entry.Target.WorldRotation = rot;
+				if ( entry.Target.GameObject.IsValid() ) entry.Target.GameObject.WorldRotation = rot;
 				entry.Target.LightColor = sunCol;
 				entry.Target.Intensity = effectiveIntensity;
 				entry.Target.Temperature = effectiveTemp;
@@ -228,6 +288,26 @@ public sealed class BgsSceneAtmosphereBridge
 				}
 			}
 			_lightingWasOverridden = true;
+			if ( Time.Now >= _nextSunDiagTime )
+			{
+				_nextSunDiagTime = Time.Now + 2.0f;
+				string actRot = "none";
+				bool actEn = false;
+				string sunName = "none";
+				if ( primarySun.IsValid() )
+				{
+					var aa = primarySun.WorldRotation.Angles();
+					actRot = $"{aa.pitch:0.0},{aa.yaw:0.0}";
+					actEn = primarySun.Enabled;
+					if ( primarySun.GameObject.IsValid() ) sunName = primarySun.GameObject.Name;
+				}
+				string sd = $"mode=DN|cycle={p.SunCycleEnabled}|spd={p.SunCycleSpeed:0.0}|dt={deltaTime:0.000}|h={h:0.00}|prev={prevRot}|req={effectivePitch:0.0},{effectiveYaw:0.0}|act={actRot}|en={actEn}|sun={sunName}|int={effectiveIntensity:0.00}|lights={snap.DirectionalLights.Count}";
+				if ( sd != _lastSunDiag )
+				{
+					_lastSunDiag = sd;
+					// [BGS] Sun diag silenced for release
+				}
+			}
 		}
 		else if ( applyLighting )
 		{
@@ -264,7 +344,9 @@ public sealed class BgsSceneAtmosphereBridge
 			foreach ( var entry in snap.DirectionalLights )
 			{
 				if ( !entry.Target.IsValid() ) continue;
+				if ( !entry.Target.Enabled && snap.DirectionalLights.Count == 1 && effectiveIntensity > 0.001f ) entry.Target.Enabled = true;
 				entry.Target.WorldRotation = rot;
+				if ( entry.Target.GameObject.IsValid() ) entry.Target.GameObject.WorldRotation = rot;
 				entry.Target.LightColor = sunColor;
 				entry.Target.Intensity = effectiveIntensity;
 				entry.Target.Temperature = p.SunTemperatureK;
@@ -275,6 +357,26 @@ public sealed class BgsSceneAtmosphereBridge
 				entry.Target.ShadowHardness = p.SunShadowHardness.Clamp( 0f, 1f );
 			}
 			_lightingWasOverridden = true;
+			if ( Time.Now >= _nextSunDiagTime )
+			{
+				_nextSunDiagTime = Time.Now + 2.0f;
+				string actRot = "none";
+				bool actEn = false;
+				string sunName = "none";
+				if ( primarySun.IsValid() )
+				{
+					var aa = primarySun.WorldRotation.Angles();
+					actRot = $"{aa.pitch:0.0},{aa.yaw:0.0}";
+					actEn = primarySun.Enabled;
+					if ( primarySun.GameObject.IsValid() ) sunName = primarySun.GameObject.Name;
+				}
+				string sd = $"mode=MAN|cycle={p.SunCycleEnabled}|prev={prevRot}|req={effectivePitch:0.0},{effectiveYaw:0.0}|act={actRot}|en={actEn}|sun={sunName}|int={effectiveIntensity:0.00}|lights={snap.DirectionalLights.Count}";
+				if ( sd != _lastSunDiag )
+				{
+					_lastSunDiag = sd;
+					// [BGS] Sun diag silenced for release
+				}
+			}
 		}
 		else
 		{
@@ -288,6 +390,17 @@ public sealed class BgsSceneAtmosphereBridge
 
 		// 1b. Independent Real-Time Shadow Quality Engine (runs cleanly above lighting & lockMapLighting)
 		ApplyShadowQuality( p, snap, scene, applyLighting );
+
+		// 1c. Dynamic Atmospheric Sky (moving physical Sun disc + HDR bloom + stars)
+		bool useDynamicSky = !lockMapLighting && p.DayNightAffectSky && (applyDayNight || applyLighting);
+		if ( useDynamicSky )
+		{
+			ApplyDynamicSky( snap, scene );
+		}
+		else if ( _dynamicSkyActive )
+		{
+			RestoreDynamicSky( snap, scene );
+		}
 
 		// 2. AmbientLight & SkyBox2D (manual override OR driven by 24h Day/Night)
 		bool applyDayNightSky = applyDayNight && p.DayNightAffectSky;
@@ -672,4 +785,200 @@ public sealed class BgsSceneAtmosphereBridge
 	{
 		return sun.ShadowStatus ?? "empty";
 	}
+
+	private Material GetAtmosphereSkyMaterial()
+	{
+		if ( !_atmoSkyMatChecked )
+		{
+			_atmoSkyMatChecked = true;
+			try
+			{
+				_atmoSkyMat = Material.Load( "materials/sky/atmosphere_sky.vmat" );
+			}
+			catch ( Exception )
+			{
+				_atmoSkyMat = null;
+			}
+			if ( _atmoSkyMat == null )
+			{
+				try
+				{
+					_atmoSkyMat = Material.FromShader( "shaders/atmosphere_sky.shader" );
+				}
+				catch ( Exception )
+				{
+					_atmoSkyMat = null;
+				}
+			}
+		}
+		return _atmoSkyMat;
+	}
+
+	private void ApplyDynamicSky( BgsSceneSnapshot snap, Scene scene )
+	{
+		var mat = GetAtmosphereSkyMaterial();
+		if ( mat == null )
+		{
+			LogSkyDiag( "mat=NULL (failed to load atmosphere_sky)" );
+			return;
+		}
+
+		int compSwapped = 0;
+		if ( snap != null )
+		{
+			for ( int i = 0; i < snap.SkyBoxes.Count; i++ )
+			{
+				var entry = snap.SkyBoxes[i];
+				if ( entry == null || !entry.Target.IsValid() ) continue;
+				if ( entry.Target.SkyMaterial != mat ) entry.Target.SkyMaterial = mat;
+				compSwapped++;
+			}
+		}
+
+		int nativeSwapped = 0;
+		if ( !_nativeSkyBlocked && scene != null )
+		{
+			try
+			{
+				nativeSwapped = ApplyNativeDynamicSkyCore( scene, mat );
+			}
+			catch ( Exception )
+			{
+				_nativeSkyBlocked = true;
+			}
+		}
+
+		bool useFallback = (compSwapped == 0 && nativeSwapped == 0);
+		SetFallbackSky2D( scene, mat, useFallback );
+		_dynamicSkyActive = true;
+
+		LogSkyDiag( $"active=1|comp={compSwapped}|native={nativeSwapped}|fallback={useFallback}|nativeBlocked={_nativeSkyBlocked}" );
+	}
+
+	public void RestoreDynamicSky( BgsSceneSnapshot snap, Scene scene )
+	{
+		if ( !_dynamicSkyActive && _savedNativeSkies.Count == 0 && !_fallbackSkyComp.IsValid() ) return;
+
+		if ( snap != null )
+		{
+			for ( int i = 0; i < snap.SkyBoxes.Count; i++ )
+			{
+				var entry = snap.SkyBoxes[i];
+				if ( entry == null || !entry.Target.IsValid() ) continue;
+				if ( entry.SkyMaterial != null && entry.Target.SkyMaterial != entry.SkyMaterial )
+					entry.Target.SkyMaterial = entry.SkyMaterial;
+			}
+		}
+
+		if ( !_nativeSkyBlocked && _savedNativeSkies.Count > 0 )
+		{
+			try
+			{
+				RestoreNativeDynamicSkyCore();
+			}
+			catch ( Exception )
+			{
+				_nativeSkyBlocked = true;
+				_savedNativeSkies.Clear();
+			}
+		}
+
+		SetFallbackSky2D( scene, null, false );
+		_dynamicSkyActive = false;
+		LogSkyDiag( "active=0 (map sky restored)" );
+	}
+
+	private int ApplyNativeDynamicSkyCore( Scene scene, Material mat )
+	{
+		var world = scene.SceneWorld;
+		if ( world == null ) return 0;
+
+		int count = 0;
+		var active = world.ActiveSkybox;
+		if ( active != null )
+		{
+			SwapNativeSky( active, mat );
+			count++;
+		}
+
+		foreach ( var obj in world.SceneObjects )
+		{
+			var sb = obj as SceneSkyBox;
+			if ( sb != null && sb != active )
+			{
+				SwapNativeSky( sb, mat );
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private void SwapNativeSky( SceneSkyBox sb, Material mat )
+	{
+		bool tracked = false;
+		for ( int i = 0; i < _savedNativeSkies.Count; i++ )
+		{
+			if ( _savedNativeSkies[i].Target == sb )
+			{
+				tracked = true;
+				break;
+			}
+		}
+		if ( !tracked )
+		{
+			_savedNativeSkies.Add( new BgsNativeSkyBackup
+			{
+				Target = sb,
+				OriginalMaterial = sb.SkyMaterial
+			} );
+		}
+		if ( sb.SkyMaterial != mat )
+		{
+			sb.SkyMaterial = mat;
+		}
+	}
+
+	private void RestoreNativeDynamicSkyCore()
+	{
+		for ( int i = 0; i < _savedNativeSkies.Count; i++ )
+		{
+			var item = _savedNativeSkies[i];
+			if ( item != null && item.Target != null && item.OriginalMaterial != null )
+			{
+				item.Target.SkyMaterial = item.OriginalMaterial;
+			}
+		}
+		_savedNativeSkies.Clear();
+	}
+
+	private void SetFallbackSky2D( Scene scene, Material mat, bool enable )
+	{
+		if ( !enable )
+		{
+			if ( _fallbackSkyComp.IsValid() ) _fallbackSkyComp.Enabled = false;
+			return;
+		}
+		if ( scene == null || mat == null ) return;
+		if ( !_fallbackSkyGo.IsValid() )
+		{
+			_fallbackSkyGo = scene.CreateObject( true );
+			_fallbackSkyGo.Name = "BGS_DynamicAtmosphereSky";
+			_fallbackSkyComp = _fallbackSkyGo.Components.Create<SkyBox2D>();
+		}
+		if ( _fallbackSkyComp.IsValid() )
+		{
+			if ( _fallbackSkyComp.SkyMaterial != mat ) _fallbackSkyComp.SkyMaterial = mat;
+			_fallbackSkyComp.Tint = Color.White;
+			_fallbackSkyComp.SkyIndirectLighting = false;
+			if ( !_fallbackSkyComp.Enabled ) _fallbackSkyComp.Enabled = true;
+		}
+	}
+
+	private void LogSkyDiag( string msg )
+	{
+		if ( msg == _lastSkyDiag ) return;
+		_lastSkyDiag = msg;
+		Log.Info( $"[BGS] Dynamic Sky: {msg}" );
+	}
+
 }

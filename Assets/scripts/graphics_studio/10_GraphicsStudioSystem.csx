@@ -883,6 +883,7 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 			_atmosphere.Apply( p, Snapshot, Config.LockMapLighting, cycleDt, Scene );
 			CurrentTimeOfDayHours = _atmosphere.CurrentTimeOfDayHours;
 			IsDayNightActive = _atmosphere.IsDayNightActive;
+			ApplyDynamicDayNightFog( p );
 
 			int cvHash = ComputeConVarHash( p );
 			if ( _dirty || cvHash != _lastAppliedConVarHash )
@@ -901,6 +902,24 @@ public sealed class BgsGraphicsStudioSystem : GameObjectSystem
 
 		// Keep HUD attached if ScreenPanel spawned after first tick
 		EnsureHudOverlay();
+	}
+
+	private void ApplyDynamicDayNightFog( BgsGraphicsProfile p )
+	{
+		if ( !_fog.IsValid() || p == null ) return;
+		if ( p.OverrideFog ) return;
+		if ( !_atmosphere.IsDayNightActive || !p.DayNightAffectSky || Config.LockMapLighting ) return;
+
+		_fog.Enabled = true;
+		_fog.FogEnabled = true;
+		_fog.DistanceEnabled = true;
+		_fog.HeightEnabled = false;
+		_fog.StartDistance = 950f;
+		_fog.DistanceRange = new Vector2( 950f, 9500f );
+		_fog.MaximumOpacity = _atmosphere.CurrentFogOpacity;
+		_fog.HeightColor = _atmosphere.CurrentFogColor;
+		_fog.SkyAffect = 0.25f;
+		_fog.SunLightingEnabled = false;
 	}
 
 	private void ApplyPostProcessComponents( BgsGraphicsProfile p )

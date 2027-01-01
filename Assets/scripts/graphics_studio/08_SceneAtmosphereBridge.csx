@@ -44,6 +44,9 @@ public sealed class BgsSceneAtmosphereBridge
 
 	public float CurrentTimeOfDayHours { get; set; } = 12.0f;
 	public bool IsDayNightActive { get; set; }
+	public Color CurrentFogColor { get; private set; } = new Color( 0.56f, 0.70f, 0.86f );
+	public float CurrentFogOpacity { get; private set; } = 0.42f;
+	private string _atmoSkySource = "none";
 
 	private static float Smooth01( float t )
 	{
@@ -185,7 +188,7 @@ public sealed class BgsSceneAtmosphereBridge
 			if ( sunYaw < 0f ) sunYaw += 360.0f;
 
 			float intensityScale = p.OverrideLighting ? (p.SunIntensity / 2.0f).Clamp( 0.15f, 4.0f ) : 1.0f;
-			float baseDayInt = EvalFloat24( h, 0.34f, 0.24f, 1.85f, 2.35f, 2.68f, 2.05f, 0.26f, 0.34f );
+			float baseDayInt = EvalFloat24( h, 0.26f, 0.22f, 1.35f, 2.05f, 2.40f, 1.45f, 0.24f, 0.26f );
 			float effectivePitch;
 			float effectiveYaw;
 			float effectiveIntensity;
@@ -193,53 +196,64 @@ public sealed class BgsSceneAtmosphereBridge
 
 			if ( sunElev >= -2.0f )
 			{
-				effectivePitch = MathF.Max( 3.0f, sunElev );
+				effectivePitch = MathF.Max( 4.0f, sunElev );
 				effectiveYaw = sunYaw;
 				float sunFade = Smooth01( (sunElev + 2.0f) / 9.0f );
 				effectiveIntensity = baseDayInt * intensityScale * sunFade;
-				effectiveHardness = LerpF( 0.35f, 0.54f, Smooth01( sunElev / 60.0f ) );
+				effectiveHardness = LerpF( 0.35f, 0.52f, Smooth01( sunElev / 60.0f ) );
 			}
 			else
 			{
 				// Opposite Moon arc: crosses over at sunElev = -2 deg where intensity ~ 0 (zero shadow pop)
-				effectivePitch = MathF.Max( 14.0f, (-sunElev) * 0.65f + 12.0f );
+				effectivePitch = MathF.Max( 16.0f, (-sunElev) * 0.65f + 14.0f );
 				effectiveYaw = (sunYaw + 180.0f) % 360.0f;
 				float moonFade = Smooth01( (-sunElev - 2.0f) / 10.0f );
-				effectiveIntensity = p.DayNightMoonlight ? (0.36f * intensityScale * moonFade) : 0.0f;
-				effectiveHardness = 0.28f;
+				effectiveIntensity = p.DayNightMoonlight ? (0.28f * intensityScale * moonFade) : 0.0f;
+				effectiveHardness = 0.26f;
 			}
 
-			float effectiveTemp = EvalFloat24( h, 9200f, 8200f, 3200f, 5600f, 6450f, 3050f, 8600f, 9200f );
+			float effectiveTemp = EvalFloat24( h, 9600f, 8400f, 3300f, 5500f, 6200f, 2950f, 8600f, 9600f );
 			Color sunCol = EvalColor24( h,
-				new Color( 0.46f, 0.64f, 1.00f ), // 00:00 Midnight Moon
-				new Color( 0.56f, 0.64f, 0.90f ), // 05:00 Pre-Dawn
-				new Color( 1.00f, 0.72f, 0.46f ), // 06:30 Sunrise
-				new Color( 1.00f, 0.96f, 0.89f ), // 09:00 Morning
-				new Color( 1.00f, 0.99f, 0.96f ), // 12:30 Noon
-				new Color( 1.00f, 0.67f, 0.40f ), // 17:30 Golden Sunset
-				new Color( 0.52f, 0.58f, 0.90f ), // 19:15 Dusk
-				new Color( 0.46f, 0.64f, 1.00f )  // 21:15 Night Moon
+				new Color( 0.34f, 0.52f, 1.00f ), // 00:00 Midnight Moon
+				new Color( 0.46f, 0.55f, 0.92f ), // 05:00 Pre-Dawn
+				new Color( 1.00f, 0.66f, 0.40f ), // 06:30 Sunrise
+				new Color( 1.00f, 0.95f, 0.87f ), // 09:00 Morning
+				new Color( 1.00f, 0.98f, 0.93f ), // 12:30 Noon
+				new Color( 1.00f, 0.58f, 0.32f ), // 17:30 Golden Sunset
+				new Color( 0.44f, 0.52f, 0.92f ), // 19:15 Dusk
+				new Color( 0.34f, 0.52f, 1.00f )  // 21:15 Night Moon
 			);
 			Color skyFill = EvalColor24( h,
-				new Color( 0.06f, 0.10f, 0.22f ),
-				new Color( 0.16f, 0.19f, 0.35f ),
-				new Color( 0.86f, 0.54f, 0.42f ),
-				new Color( 0.62f, 0.78f, 1.00f ),
-				new Color( 0.65f, 0.82f, 1.00f ),
-				new Color( 0.90f, 0.49f, 0.35f ),
-				new Color( 0.14f, 0.17f, 0.33f ),
-				new Color( 0.06f, 0.10f, 0.22f )
+				new Color( 0.04f, 0.07f, 0.16f ),
+				new Color( 0.12f, 0.15f, 0.28f ),
+				new Color( 0.72f, 0.45f, 0.34f ),
+				new Color( 0.52f, 0.70f, 0.96f ),
+				new Color( 0.50f, 0.70f, 0.98f ),
+				new Color( 0.76f, 0.40f, 0.28f ),
+				new Color( 0.10f, 0.13f, 0.26f ),
+				new Color( 0.04f, 0.07f, 0.16f )
 			);
 			dnAmbient = EvalColor24( h,
-				new Color( 0.12f, 0.15f, 0.25f ),
-				new Color( 0.20f, 0.22f, 0.32f ),
-				new Color( 0.46f, 0.36f, 0.31f ),
-				new Color( 0.46f, 0.50f, 0.58f ),
-				new Color( 0.50f, 0.54f, 0.62f ),
-				new Color( 0.48f, 0.35f, 0.30f ),
-				new Color( 0.18f, 0.20f, 0.31f ),
-				new Color( 0.12f, 0.15f, 0.25f )
+				new Color( 0.08f, 0.11f, 0.20f ),
+				new Color( 0.15f, 0.18f, 0.28f ),
+				new Color( 0.42f, 0.32f, 0.27f ),
+				new Color( 0.44f, 0.48f, 0.56f ),
+				new Color( 0.46f, 0.51f, 0.59f ),
+				new Color( 0.44f, 0.31f, 0.25f ),
+				new Color( 0.13f, 0.16f, 0.27f ),
+				new Color( 0.08f, 0.11f, 0.20f )
 			);
+			CurrentFogColor = EvalColor24( h,
+				new Color( 0.025f, 0.040f, 0.085f ), // 00:00 Midnight (dark navy horizon)
+				new Color( 0.095f, 0.120f, 0.220f ), // 05:00 Pre-Dawn
+				new Color( 0.620f, 0.430f, 0.310f ), // 06:30 Sunrise warm haze
+				new Color( 0.560f, 0.700f, 0.860f ), // 09:00 Morning crisp
+				new Color( 0.520f, 0.680f, 0.880f ), // 12:30 Noon clear blue
+				new Color( 0.660f, 0.370f, 0.220f ), // 17:30 Golden Sunset
+				new Color( 0.085f, 0.110f, 0.215f ), // 19:15 Dusk
+				new Color( 0.025f, 0.040f, 0.085f )  // 21:15 Night
+			);
+			CurrentFogOpacity = EvalFloat24( h, 0.58f, 0.48f, 0.42f, 0.32f, 0.28f, 0.44f, 0.50f, 0.58f );
 			dnSkyTint = EvalColor24( h,
 				new Color( 0.06f, 0.09f, 0.18f ),
 				new Color( 0.18f, 0.21f, 0.38f ),
@@ -793,7 +807,8 @@ public sealed class BgsSceneAtmosphereBridge
 			_atmoSkyMatChecked = true;
 			try
 			{
-				_atmoSkyMat = Material.Load( "materials/sky/atmosphere_sky.vmat" );
+				_atmoSkyMat = Material.FromShader( "shaders/bgs_dynamic_sky.shader" );
+				if ( _atmoSkyMat != null ) _atmoSkySource = "bgs_dynamic_sky";
 			}
 			catch ( Exception )
 			{
@@ -803,7 +818,8 @@ public sealed class BgsSceneAtmosphereBridge
 			{
 				try
 				{
-					_atmoSkyMat = Material.FromShader( "shaders/atmosphere_sky.shader" );
+					_atmoSkyMat = Material.Load( "materials/sky/atmosphere_sky.vmat" );
+					if ( _atmoSkyMat != null ) _atmoSkySource = "core_atmosphere_sky";
 				}
 				catch ( Exception )
 				{
@@ -852,7 +868,7 @@ public sealed class BgsSceneAtmosphereBridge
 		SetFallbackSky2D( scene, mat, useFallback );
 		_dynamicSkyActive = true;
 
-		LogSkyDiag( $"active=1|comp={compSwapped}|native={nativeSwapped}|fallback={useFallback}|nativeBlocked={_nativeSkyBlocked}" );
+		LogSkyDiag( $"active=1|src={_atmoSkySource}|comp={compSwapped}|native={nativeSwapped}|fallback={useFallback}|nativeBlocked={_nativeSkyBlocked}" );
 	}
 
 	public void RestoreDynamicSky( BgsSceneSnapshot snap, Scene scene )
